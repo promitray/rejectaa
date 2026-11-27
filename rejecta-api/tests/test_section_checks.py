@@ -177,6 +177,11 @@ def test_a_rounded_abstract_number_matches_the_exact_value() -> None:
     assert not [c for c in found["results"] if c.key == "abstract_number"]
 
 
+def test_a_doi_in_the_abstract_is_not_a_result() -> None:
+    stamp = "This is a preprint. https://doi.org/10.26434/example.123/v1 doi: 10.5281/zenodo.7 www.site.org/2.500"
+    found = check_sections(paper(abstract=f"We reach a score of 104.3. {stamp}"))
+    assert not [c for c in found["results"] if c.key == "abstract_number"]
+
 def test_values_without_any_spread_are_reported() -> None:
     results = "Yields were 85.2, 90.1, 77.3, 64.0, 91.9 and 70.4% for the six substrates."
     found = check_sections(paper({"introduction": INTRO, "methods": "Reactions were run in THF at 80 °C for 2 h overnight.", "results": results},

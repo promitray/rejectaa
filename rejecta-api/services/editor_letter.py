@@ -279,6 +279,7 @@ async def rewrite(analysis: AnalysisResult, ctx: AnalysisContext, journal_data: 
     else:
         dropped.append("too little of the letter could be verified; the first letter was kept")
     payload["verdict"] = verdict["text"]
+    payload["editor_decision"] = chosen
     if dropped:
         notes.append(f"Editor's letter: {len(dropped)} sentence(s) were left out because they could not be verified "
                      f"({dropped[0][:120]}).")

@@ -169,21 +169,15 @@ export default function Calibrate(): ReactElement {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="border-b border-stone-200 pb-6 mb-8">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded bg-stone-900 text-stone-100">
-            Advanced Writing Companion
-          </span>
-          <span className="text-xs text-stone-500">v1.0 Zero-Drift Engine</span>
-        </div>
         <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
           Voice Calibrator
         </h1>
         <p className="text-sm text-stone-600 mt-2 max-w-2xl">
-          Transform synthetic or uncalibrated drafts into the authentic scholarly register of your target journal.
-          All formulas, citations, and statistical metrics are protected in the scientific invariant vault.
+          Rewrites your draft in the style of your target journal.
+          Formulas, citations and statistics are protected, and checked after the rewrite.
         </p>
       </div>
 
@@ -197,7 +191,7 @@ export default function Calibrate(): ReactElement {
             type="text"
             value={journal}
             onChange={(e) => setJournal(e.target.value)}
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
             placeholder="e.g. Nature Machine Intelligence"
           />
         </div>
@@ -210,7 +204,7 @@ export default function Calibrate(): ReactElement {
             type="text"
             value={field}
             onChange={(e) => setField(e.target.value)}
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
             placeholder="e.g. Computational Biology"
           />
         </div>
@@ -227,7 +221,7 @@ export default function Calibrate(): ReactElement {
                 onClick={() => setIntensity(mode)}
                 className={`flex-1 text-xs py-2 capitalize font-medium transition-colors ${
                   intensity === mode
-                    ? 'bg-stone-900 text-white'
+                    ? 'bg-primary-600 text-white'
                     : 'text-stone-600 hover:bg-stone-100'
                 }`}
               >
@@ -310,16 +304,16 @@ export default function Calibrate(): ReactElement {
             readOnly={!!paperCopy}
             onChange={(e) => setText(e.target.value)}
             placeholder="Paste your abstract, introduction, or discussion draft here... E.g. We delve into modern neural networks. Our model achieved an AUROC = 0.942 with p < 0.001 across n = 1,420 patients (Vaswani et al., 2017)."
-            className="w-full h-80 p-4 font-sans text-sm text-stone-800 border border-stone-300 rounded-lg bg-white resize-y focus:outline-none focus:ring-2 focus:ring-stone-900 leading-relaxed shadow-sm placeholder:text-stone-400 placeholder:font-mono placeholder:text-xs"
+            className="w-full h-80 p-4 font-sans text-sm text-stone-800 border border-stone-300 rounded-lg bg-white resize-y focus:outline-none focus:ring-2 focus:ring-primary-600 leading-relaxed shadow-sm placeholder:text-stone-400 placeholder:font-mono placeholder:text-xs"
           />
           <div className="mt-4">
             <button
               type="button"
               disabled={loading}
               onClick={handleCalibrate}
-              className="w-full py-3 px-4 rounded bg-stone-900 text-white text-xs font-semibold tracking-wider uppercase hover:bg-stone-800 disabled:opacity-50 transition"
+              className="w-full py-3 px-4 rounded bg-primary-600 text-white text-xs font-semibold tracking-wider uppercase hover:bg-primary-700 disabled:opacity-50 transition"
             >
-              {loading ? 'Calibrating with Scientific Vault...' : `Calibrate to ${journal}`}
+              {loading ? 'Calibrating...' : `Calibrate to ${journal}`}
             </button>
           </div>
         </div>
@@ -329,7 +323,7 @@ export default function Calibrate(): ReactElement {
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                Calibrated Scholarly Output
+                Rewritten text
               </span>
               {result && (
                 <span
@@ -343,10 +337,10 @@ export default function Calibrate(): ReactElement {
                       : 'bg-stone-100 text-stone-700 border-stone-300'
                   }`}
                 >
-                  {result.status === 'verified' && `✓ ${result.total_restored_invariants}/${result.total_detected_invariants} Invariants Verified`}
+                  {result.status === 'verified' && `✓ ${result.total_restored_invariants}/${result.total_detected_invariants} protected items verified`}
                   {result.status === 'blocked' && '⛔ Output Blocked (Validation Failed)'}
-                  {result.status === 'guidance' && '📋 Revision Guidance Mode'}
-                  {result.status === 'no_invariants' && '• No Protected Invariants Detected'}
+                  {result.status === 'guidance' && 'Revision Guidance Mode'}
+                  {result.status === 'no_invariants' && '• No protected items found'}
                 </span>
               )}
             </div>
@@ -375,7 +369,7 @@ export default function Calibrate(): ReactElement {
                   <p className="text-xs text-rose-700 max-w-md mb-3">
                     {result.block_reasons?.length
                       ? result.block_reasons[0]
-                      : 'Protected scientific invariants failed cryptographic verification. Raw output suppressed.'}
+                      : 'Some protected items did not match your draft, so the rewrite is not shown.'}
                   </p>
                   <div className="text-[11px] font-mono bg-white px-2.5 py-1.5 rounded border border-rose-200 text-rose-800">
                     Unverified: {result.total_detected_invariants - result.total_restored_invariants} tokens missing or corrupted
@@ -392,7 +386,7 @@ export default function Calibrate(): ReactElement {
               )
             ) : (
               <div className="h-full flex items-center justify-center text-stone-400 text-xs italic">
-                Calibrated output will appear here with preserved mathematical bounds and journal register.
+                Your rewritten text will appear here.
               </div>
             )}
             </ToolWait>
@@ -410,7 +404,7 @@ export default function Calibrate(): ReactElement {
               }`}
             >
               {result?.status === 'blocked'
-                ? '🔒 Copy Blocked (Validation Required)'
+                ? 'Copy Blocked (Validation Required)'
                 : copied
                 ? '✓ Copied to Clipboard'
                 : result?.status === 'guidance'
@@ -444,7 +438,7 @@ export default function Calibrate(): ReactElement {
                           ),
                         )
                       }
-                      className="rounded bg-stone-900 px-3 py-1.5 font-medium text-white disabled:opacity-50"
+                      className="rounded bg-primary-600 px-3 py-1.5 font-medium text-white disabled:opacity-50"
                     >
                       Download paper (.docx)
                     </button>
@@ -508,7 +502,7 @@ export default function Calibrate(): ReactElement {
       {result && (
         <div className="mt-8 p-5 rounded-lg border border-stone-200 bg-white">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-900 mb-3">
-            Editorial Verification & Invariant Audit Report
+            Verification report
           </h3>
           {result.status === 'guidance' ? (
             /* Dedicated Reviewer Guidance Telemetry Grid */
@@ -579,8 +573,8 @@ export default function Calibrate(): ReactElement {
                 </div>
                 <div className="text-[11px] text-stone-500 uppercase tracking-wider">
                   {result.status === 'no_invariants'
-                    ? 'Protected Invariants'
-                    : 'Invariants Verified'}
+                    ? 'Protected items'
+                    : 'Items verified'}
                 </div>
               </div>
               <div className="p-3 bg-stone-50 rounded border border-stone-100">

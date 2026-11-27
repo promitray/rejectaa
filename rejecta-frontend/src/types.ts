@@ -296,6 +296,8 @@ export interface AnalysisResult {
   venue_statements?: string[]
   /** How the target journal decides. */
   journal_policy?: { journal: string; tier: 'soundness' | 'selective' | 'standard'; basis: string } | null
+  /** The decision the verdict was written for. Absent when the letter came from the main analysis. */
+  editor_decision?: 'send_to_review' | 'revise_first' | 'desk_reject' | null
   /** The editor's letter, sentence by sentence, with the verified facts each rests on. */
   letter_points?: LetterPoint[]
   /** Every statement that the paper lacks something, checked against the whole paper. */

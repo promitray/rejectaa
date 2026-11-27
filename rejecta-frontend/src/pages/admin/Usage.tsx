@@ -86,7 +86,7 @@ export default function Usage(): ReactElement {
               {byDay.map(([day, v]) => (
                 <div key={day} className="group relative flex h-full flex-1 flex-col justify-end" title={`${day}: ${v.committed} runs, ${v.refunded} refunded`}>
                   <div
-                    className="w-full rounded-t bg-gray-900 transition-all hover:bg-gray-700"
+                    className="w-full rounded-t bg-primary-600 transition-all hover:bg-primary-700"
                     style={{
                       height: v.committed ? `${Math.max(2, (v.committed / peak) * 100)}%` : '0%',
                       minHeight: v.committed ? 2 : 0,

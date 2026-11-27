@@ -364,8 +364,9 @@ That is about 12–16 calls, plus embeddings. A first run takes about 20–75 s;
 ## Determinism and storage
 
 - **`services/local_store.py`:** model answers (`llm`), lookups (`lookups`), embeddings and paper chunks.
-  - Stored in the local Postgres when `RAG_DATABASE_URL` is set (schema `rag`), else in files under `rejecta-api/.cache/rag`.
-  - A Supabase address or the production `DATABASE_URL` is refused.
+  - Stored in Postgres when `RAG_DATABASE_URL` is set (schema `rag`; the Docker database in development), else in files under `rejecta-api/.cache/rag`.
+  - The production `DATABASE_URL` is refused. A Supabase address is refused unless `RAG_ALLOW_SUPABASE` is on, and then it must be a separate Supabase project from the app database (TLS is used).
+  - In Postgres, embeddings and paper chunks are deleted after `RAG_RETENTION_DAYS` (30; 0 keeps them) and model answers after `LLM_RESPONSE_CACHE_DAYS`.
 - **Dev DB:** Docker compose at `rejecta-api/docker/rag-db/`; check it with `python -m scripts.rag_db_check`.
 - **Stage scripts:**
   - `python -m scripts.ledger_stage paper.pdf --journal "..."` runs the §5 ledger review alone;
@@ -421,7 +422,7 @@ Whole text is used where a missed passage would mean a wrong claim.
 - `NOVELTY_FROM_CLAIMS`
 - `EDITOR_LETTER_FROM_FINDINGS`
 - `LLM_RESPONSE_CACHE`, `LLM_RESPONSE_CACHE_DAYS`
-- `RAG_STORE`, `RAG_DATABASE_URL`, `RAG_CACHE_DIR`
+- `RAG_STORE`, `RAG_DATABASE_URL`, `RAG_CACHE_DIR`, `RAG_ALLOW_SUPABASE`, `RAG_RETENTION_DAYS`
 - `EMBEDDING_MODEL`
 - `ANALYSIS_BODY_BUDGET_CHARS`
 

@@ -40,7 +40,7 @@ export default function ResetPassword(): ReactElement {
     return (
       <AuthShell title="Password set">
         <Alert tone="success">Your new password is ready. Sign in with it now.</Alert>
-        <Link to="/login" className="mt-4 flex w-full justify-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white">
+        <Link to="/login" className="mt-4 flex w-full justify-center rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white">
           Sign in →
         </Link>
       </AuthShell>

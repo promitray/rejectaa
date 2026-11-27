@@ -1,8 +1,16 @@
 import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import Footer from './Footer'
+
+const TOOLS = [
+  { to: '/app', label: 'Desk' },
+  { to: '/calibrate', label: 'Voice Calibrator' },
+  { to: '/heatmap', label: 'Writing Signals' },
+  { to: '/forge', label: 'Abstract Forge' },
+  { to: '/rebuttal', label: 'Rebuttal Writer' },
+]
 
 function UserMenu(): ReactElement {
   const { status, me, logout } = useAuth()
@@ -27,7 +35,7 @@ function UserMenu(): ReactElement {
         <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900">
           Sign in
         </Link>
-        <Link to="/signup" className="rounded-lg bg-black px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800">
+        <Link to="/signup" className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
           Sign up
         </Link>
       </div>
@@ -40,7 +48,7 @@ function UserMenu(): ReactElement {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-sm font-medium text-white"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-sm font-medium text-white"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
@@ -80,37 +88,38 @@ function UserMenu(): ReactElement {
 
 export default function Layout(): ReactElement {
   return (
-    <div className="min-h-screen bg-white text-gray-900">
-      <header className="border-b border-gray-200 print:hidden">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
+      <header className="border-b border-gray-200 bg-white print:hidden">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
-            <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
             Rejecta
           </Link>
-          <nav className="flex flex-wrap items-center justify-end gap-4">
-            <Link to="/#how-it-works" className="hidden text-sm text-gray-600 hover:text-gray-900 md:inline">
+          {/* below lg the tools take their own row and scroll sideways, so every tool stays reachable */}
+          <nav className="order-last flex w-full items-center gap-1 overflow-x-auto lg:order-none lg:ml-auto lg:w-auto">
+            <Link to="/#how-it-works" className="mr-3 hidden text-sm text-gray-600 hover:text-gray-900 md:inline">
               How it works
             </Link>
-            <Link to="/app" className="text-sm text-gray-600 hover:text-gray-900">
-              Desk
-            </Link>
-            <Link to="/calibrate" className="hidden text-sm font-medium text-stone-700 hover:text-stone-900 sm:inline">
-              Voice Calibrator
-            </Link>
-            <Link to="/heatmap" className="hidden text-sm font-medium text-stone-700 hover:text-stone-900 sm:inline">
-              AI Signal Heatmap
-            </Link>
-            <Link to="/forge" className="hidden text-sm font-medium text-stone-700 hover:text-stone-900 lg:inline">
-              Abstract Forge
-            </Link>
-            <Link to="/rebuttal" className="hidden text-sm font-medium text-stone-900 hover:text-stone-700 lg:inline">
-              Rebuttal Writer
-            </Link>
-            <UserMenu />
+            {TOOLS.map((tool) => (
+              <NavLink
+                key={tool.to}
+                to={tool.to}
+                className={({ isActive }) =>
+                  `shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                    isActive ? 'bg-primary-100 text-primary-700' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                  }`
+                }
+              >
+                {tool.label}
+              </NavLink>
+            ))}
           </nav>
+          <div className="ml-auto lg:ml-0">
+            <UserMenu />
+          </div>
         </div>
       </header>
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

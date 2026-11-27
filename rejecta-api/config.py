@@ -75,12 +75,18 @@ class Settings(BaseSettings):
     PDF_LAYOUT_TABLES: bool = True
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     # Where the paper index (chunks and their embeddings) and the cache of model answers are kept.
-    # RAG_DATABASE_URL: a LOCAL Postgres (postgresql://user:password@localhost:5432/rejecta_local). It is never
-    # DATABASE_URL, and a Supabase address is refused. Empty: files under RAG_CACHE_DIR.
+    # RAG_DATABASE_URL: a Postgres (postgresql://user:password@localhost:5432/rejecta_local; local for development
+    # and testing). It is never DATABASE_URL. Empty: files under RAG_CACHE_DIR.
+    # A Supabase address is refused unless RAG_ALLOW_SUPABASE is true (deployed server only), and even then it must
+    # be a different Supabase project from the app database.
     # RAG_STORE: "auto" (Postgres when RAG_DATABASE_URL is set, else files), "files", or "off" (memory only).
     RAG_DATABASE_URL: str = ""
     RAG_CACHE_DIR: str = ".cache/rag"
     RAG_STORE: str = "auto"
+    RAG_ALLOW_SUPABASE: bool = False
+    # Postgres store only: embeddings and paper chunks (which hold paper text) are deleted after this many days.
+    # 0 keeps them. Model answers expire after LLM_RESPONSE_CACHE_DAYS.
+    RAG_RETENTION_DAYS: int = 30
     # The same request to the model (temperature 0, same prompt, same model) gets the stored answer, so the same
     # paper always gives the same report, across restarts too. Stores model answers, which quote the paper.
     LLM_RESPONSE_CACHE: bool = True

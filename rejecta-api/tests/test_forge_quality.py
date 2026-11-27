@@ -204,3 +204,9 @@ def test_the_original_forge_tests_still_pass() -> None:
 
     asyncio.run(test_forge.test_paired_bootstrap_comparison_and_category_telemetry())
     test_forge.test_venue_and_discipline_aware_targeting_resolution()
+
+
+def test_internal_version_ids_never_reach_the_author() -> None:
+    from services.forge.engine import _readable
+
+    assert _readable("The 'discoverability_seo' version and clarity_direct differ.") == "The Discoverability version and Clarity differ."

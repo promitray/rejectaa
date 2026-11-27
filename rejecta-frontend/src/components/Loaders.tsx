@@ -56,7 +56,7 @@ export function LoadingRegion({ label = 'Loading', children }: { label?: string;
 
 /** The Rejecta dot, pulsing. */
 export function PulseDot({ className = '' }: { className?: string }): ReactElement {
-  return <span className={`rj-dot inline-block h-2 w-2 rounded-full bg-red-600 ${className}`} aria-hidden="true" />
+  return <span className={`rj-dot inline-block h-2 w-2 rounded-full bg-brand ${className}`} aria-hidden="true" />
 }
 
 /**
@@ -70,8 +70,8 @@ export function PageLoader({ label = 'Loading' }: { label?: string }): ReactElem
     <div className="relative flex min-h-[60vh] w-full items-center justify-center overflow-hidden px-4">
       {show ? (
         <>
-          <span className="rj-blob -left-16 top-4 h-72 w-72 bg-gray-300" aria-hidden="true" />
-          <span className="rj-blob -right-10 bottom-0 h-80 w-80 bg-red-200" aria-hidden="true" />
+          <span className="rj-blob -left-16 top-4 h-72 w-72 bg-primary-200" aria-hidden="true" />
+          <span className="rj-blob -right-10 bottom-0 h-80 w-80 bg-accent/30" aria-hidden="true" />
           <div className="rj-fade-in relative flex flex-col items-center" role="status" aria-busy="true" aria-live="polite">
             <div className="rj-orbit">
               <div className="glass absolute inset-[7px] flex items-center justify-center rounded-full">
@@ -153,7 +153,7 @@ export function WorkingTile({
   return (
     <div className="relative overflow-hidden rounded-xl" role="status" aria-busy="true" aria-live="polite">
       <span className="rj-blob -left-8 -top-6 h-40 w-40 bg-gray-200" aria-hidden="true" />
-      <span className="rj-blob -bottom-8 right-0 h-44 w-44 bg-red-100" aria-hidden="true" />
+      <span className="rj-blob -bottom-8 right-0 h-44 w-44 bg-accent/20" aria-hidden="true" />
       <GlassTile className="relative p-6">
         <div className="flex items-center gap-2 text-sm font-semibold tracking-tight text-gray-900">
           <PulseDot />

@@ -171,22 +171,22 @@ export default function Upload(): ReactElement {
     : file
       ? 'border-green-500 bg-green-50'
       : dragging
-        ? 'border-gray-900 bg-gray-50'
-        : 'border-gray-300 bg-white'
+        ? 'border-primary-600 bg-primary-50'
+        : 'border-primary-300 bg-primary-50/50'
 
   return (
     <div className="px-4 py-12">
       <div className="mx-auto flex max-w-md flex-col items-center">
         <Frowns mood="idle" size={100} />
         <h1 className="mt-5 text-center text-2xl font-semibold tracking-tight">
-          The desk rejection you never got.
+          Pre-submission paper review
         </h1>
         <p className="mt-2 text-center text-sm leading-6 text-gray-600">
-          Upload your manuscript and Professor Frowns will tell you exactly what an editor would reject it for.
+          Upload your manuscript. Professor Frowns will show what an editor may reject it for.
         </p>
       </div>
 
-      <div className="mx-auto mt-8 grid max-w-md gap-6 lg:max-w-5xl lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start">
+      <div className="mx-auto mt-8 grid max-w-md gap-6 lg:max-w-7xl lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start">
       <form
         onSubmit={handleSubmit}
         className="w-full rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
@@ -196,7 +196,7 @@ export default function Upload(): ReactElement {
             type="button"
             onClick={() => setMode('a')}
             className={`rounded-full px-3 py-2 text-sm ${
-              mode === 'a' ? 'bg-black text-white' : 'border border-gray-300 bg-white text-gray-600'
+              mode === 'a' ? 'bg-primary-600 text-white' : 'border border-gray-300 bg-white text-gray-600'
             }`}
           >
             My paper
@@ -205,7 +205,7 @@ export default function Upload(): ReactElement {
             type="button"
             onClick={() => setMode('b')}
             className={`rounded-full px-3 py-2 text-sm ${
-              mode === 'b' ? 'bg-black text-white' : 'border border-gray-300 bg-white text-gray-600'
+              mode === 'b' ? 'bg-primary-600 text-white' : 'border border-gray-300 bg-white text-gray-600'
             }`}
           >
             Someone else&apos;s paper
@@ -287,7 +287,7 @@ export default function Upload(): ReactElement {
             setJournalError(null)
           }}
           placeholder="e.g. Nature Machine Intelligence"
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primary-600"
         />
         <div className="mt-2 flex flex-wrap gap-1.5">
           {JOURNAL_SUGGESTIONS.map((name) => (
@@ -300,7 +300,7 @@ export default function Upload(): ReactElement {
               }}
               className={`rounded-full border px-2.5 py-1 text-xs ${
                 journal === name
-                  ? 'border-gray-900 bg-gray-900 text-white'
+                  ? 'border-primary-600 bg-primary-600 text-white'
                   : 'border-gray-300 bg-white text-gray-600 hover:border-gray-500'
               }`}
             >
@@ -317,7 +317,7 @@ export default function Upload(): ReactElement {
           id="article-type"
           value={articleType}
           onChange={(event) => setArticleType(event.target.value as ArticleType | 'auto')}
-          className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-600"
         >
           <option value="auto">Detect automatically</option>
           <option value="research_article">Full paper / research article</option>
@@ -342,7 +342,7 @@ export default function Upload(): ReactElement {
             Keep an editable copy for 24 hours
             <span className="block text-xs text-gray-500">
               Lets you apply calibrated sections to your paper and download it as Word. The copy is stored on our
-              server and deleted after 24 hours, or earlier if you delete it. Without this, nothing is stored.
+              server and deleted after 24 hours, or earlier if you delete it. Turn this off to keep no editable copy.
             </span>
           </span>
         </label>
@@ -359,7 +359,7 @@ export default function Upload(): ReactElement {
             setEmailError(null)
           }}
           placeholder="you@university.edu"
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900"
+          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primary-600"
         />
         {emailError ? <p className="mt-2 text-sm text-red-600">{emailError}</p> : null}
         <p className="mt-2 text-xs text-gray-500">
@@ -369,7 +369,7 @@ export default function Upload(): ReactElement {
         <button
           type="submit"
           disabled={loading}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-70"
         >
           {loading ? <Spinner /> : null}
           Analyse my paper →

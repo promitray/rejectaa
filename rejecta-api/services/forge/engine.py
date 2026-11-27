@@ -28,6 +28,14 @@ logger = logging.getLogger(__name__)
 
 VariantType = Literal["discoverability_seo", "clarity_direct", "high_impact_narrative"]
 VARIANT_TYPES: tuple[str, ...] = ("discoverability_seo", "clarity_direct", "high_impact_narrative")
+_VARIANT_NAMES = dict(zip(VARIANT_TYPES, ("Discoverability", "Clarity", "High-Impact")))
+
+
+def _readable(text: str) -> str:
+    """The model sometimes names a version by its internal id ("the 'clarity_direct' version")."""
+    for key, name in _VARIANT_NAMES.items():
+        text = re.sub(rf"['\"`]?\b{key}\b['\"`]?", name, text)
+    return text
 DEFAULT_JOURNAL = "the target journal"
 DEFAULT_FIELD = "the paper's field"
 SOFT_MAX_WORDS = 300  # used when the author gives no word limit
@@ -182,7 +190,7 @@ class AbstractForgeEngine:
                 drafts[raw["variant_type"]] = raw
         if not drafts:
             raise ForgeError("The model returned no usable versions.")
-        comparative_summary = str(parsed.get("comparative_summary") or "").strip()
+        comparative_summary = _readable(str(parsed.get("comparative_summary") or "").strip())
 
         def masked_of(raw: dict[str, Any]) -> str:
             text = str(raw.get("masked_text") or raw.get("abstract_text") or "")
@@ -405,7 +413,7 @@ class AbstractForgeEngine:
         names = {"stat": "statistical", "unit": "units", "citation": "citations", "citation_marker": "citation numbers", "math": "math expressions"}
         parts = [f"{counts[k]} {label}" for k, label in names.items() if counts.get(k)]
         label = (
-            f"{bundle.token_count} protected spans ({', '.join(parts)})"
+            f"{bundle.token_count} protected item{'' if bundle.token_count == 1 else 's'} ({', '.join(parts)})"
             if bundle.token_count
             else "No numbers, units or citations in the draft to protect"
         )

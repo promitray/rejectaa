@@ -5,9 +5,11 @@ Three things are kept, all keyed by hashes of their input, so a lookup never dep
 - embeddings:   the vector of one piece of text for one embedding model;
 - paper chunks: a paper's paragraphs with their ids and vectors (the "vectorised paper"), by the file's hash.
 
-Where: a LOCAL Postgres when RAG_DATABASE_URL is set (schema "rag", created on first use), otherwise JSON files
-under RAG_CACHE_DIR. The production database (DATABASE_URL, Supabase) is never used: an address on supabase.co
-or pooler.supabase.com is refused and the files are used instead. RAG_STORE=off keeps everything in memory.
+Where: Postgres when RAG_DATABASE_URL is set (schema "rag", created on first use), otherwise JSON files under
+RAG_CACHE_DIR. RAG_STORE=off keeps everything in memory. The app database (DATABASE_URL) is never used. A
+Supabase address is refused, and files used instead, unless RAG_ALLOW_SUPABASE is on (a deployed server with its
+own Supabase project for RAG); even then it must not be the project of DATABASE_URL or MIGRATION_DATABASE_URL.
+A Supabase connection uses TLS. In Postgres, old rows are deleted (RAG_RETENTION_DAYS, LLM_RESPONSE_CACHE_DAYS).
 
 Never raises: a store that fails is logged and the analysis runs without it.
 """
@@ -30,10 +32,50 @@ logger = logging.getLogger(__name__)
 SCHEMA = "rag"
 _REFUSED_HOSTS = ("supabase.co", "supabase.com")
 _API_ROOT = Path(__file__).resolve().parents[1]
+PURGE_EVERY_SECONDS = 24 * 3600
 
 
 def digest(*parts: str) -> str:
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
+
+
+def _user_and_host(url: str) -> tuple[str, str]:
+    """The user name and host name of a database URL, lower case; empty strings for what is missing."""
+    credentials, _, location = url.strip().partition("://")[2].rpartition("@")
+    return credentials.partition(":")[0].lower(), location.partition("/")[0].partition(":")[0].lower()
+
+
+def _is_supabase(url: str) -> bool:
+    host = _user_and_host(url)[1]
+    return any(host == domain or host.endswith("." + domain) for domain in _REFUSED_HOSTS)
+
+
+def _supabase_project(url: str) -> str:
+    """The project ref: from the host of a direct address (db.<ref>.supabase.co), or from the user name of a
+    pooler address (<role>.<ref>), where every project of a region shares the host."""
+    if not _is_supabase(url):
+        return ""
+    user, host = _user_and_host(url)
+    if host.startswith("db."):
+        return host.split(".")[1]
+    return user.rpartition(".")[2] if "." in user else ""
+
+
+def _refusal(url: str) -> str:
+    """Why this address may not hold the RAG store; empty when it may. Never includes the address itself."""
+    if url == (settings.DATABASE_URL or "").strip():
+        return "is the production DATABASE_URL"
+    if not _is_supabase(url):
+        return ""
+    if not settings.RAG_ALLOW_SUPABASE:
+        return "points at Supabase and RAG_ALLOW_SUPABASE is off"
+    project = _supabase_project(url)
+    if not project:
+        return "is a Supabase address without a project ref"
+    app_urls = (settings.DATABASE_URL, settings.MIGRATION_DATABASE_URL)
+    if project in {_supabase_project(app_url or "") for app_url in app_urls}:
+        return "is in the same Supabase project as the app database"
+    return ""
 
 
 def _backend_name() -> str:
@@ -42,11 +84,9 @@ def _backend_name() -> str:
         return "memory"
     url = (settings.RAG_DATABASE_URL or "").strip()
     if mode in ("auto", "postgres") and url:
-        if any(host in url.lower() for host in _REFUSED_HOSTS):
-            logger.error("RAG_DATABASE_URL points at Supabase; the local store uses files instead")
-            return "files"
-        if url == (settings.DATABASE_URL or "").strip():
-            logger.error("RAG_DATABASE_URL is the production DATABASE_URL; the local store uses files instead")
+        reason = _refusal(url)
+        if reason:
+            logger.error("RAG_DATABASE_URL %s; the local store uses files instead", reason)
             return "files"
         return "postgres"
     return "files"
@@ -138,17 +178,41 @@ def _safe(name: str) -> str:
 
 
 class _Postgres:
-    """The same operations on a local Postgres. Vectors are float4[] columns (pgvector is not required: a paper
+    """The same operations on Postgres. Vectors are float4[] columns (pgvector is not required: a paper
     has a few hundred chunks and the similarity is computed in Python)."""
 
-    def __init__(self, url: str, max_age_days: int) -> None:
+    def __init__(self, url: str, max_age_days: int, retention_days: int = 0) -> None:
         self.url = url
-        self.max_age_days = max_age_days
+        self.max_age_days = max_age_days  # model answers (kv)
+        self.retention_days = retention_days  # embeddings and paper chunks; 0 keeps them
+        self.next_purge = 0.0
         self.pool: Any = None
         self.lock = asyncio.Lock()
 
+    def _connection_options(self) -> dict[str, Any]:
+        if not _is_supabase(self.url):
+            return {"ssl": False}  # the Docker database, or a database on the host's private network
+        # No prepared-statement cache: Supabase's transaction pooler (port 6543) cannot keep one.
+        return {"ssl": "require", "statement_cache_size": 0}
+
+    async def _purge(self, pool: Any) -> None:
+        """Delete rows past their age: on first use, then once a day while the store is in use."""
+        if time.monotonic() < self.next_purge:
+            return
+        self.next_purge = time.monotonic() + PURGE_EVERY_SECONDS
+        ages = (("kv", self.max_age_days), ("embeddings", self.retention_days), ("paper_chunks", self.retention_days))
+        try:
+            for table, days in ages:
+                if days > 0:
+                    await pool.execute(
+                        f"DELETE FROM {SCHEMA}.{table} WHERE created_at < now() - make_interval(days => $1)", days
+                    )
+        except Exception:  # noqa: BLE001 - a failed clean-up must not stop reads and writes; retried next day
+            logger.warning("Local store could not delete old rows", exc_info=True)
+
     async def _ready(self) -> Any:
         if self.pool is not None:
+            await self._purge(self.pool)
             return self.pool
         async with self.lock:
             if self.pool is None:
@@ -156,7 +220,9 @@ class _Postgres:
 
                 from db.url import normalize_postgres_url
 
-                pool = await asyncpg.create_pool(normalize_postgres_url(self.url), min_size=1, max_size=4, ssl=False)
+                pool = await asyncpg.create_pool(
+                    normalize_postgres_url(self.url), min_size=1, max_size=4, **self._connection_options()
+                )
                 async with pool.acquire() as conn:
                     await conn.execute(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}")
                     await conn.execute(
@@ -173,11 +239,8 @@ class _Postgres:
                         "model text, vector float4[], created_at timestamptz NOT NULL DEFAULT now(), "
                         "PRIMARY KEY (paper_key, chunk_id))"
                     )
-                    if self.max_age_days:
-                        await conn.execute(
-                            f"DELETE FROM {SCHEMA}.kv WHERE created_at < now() - make_interval(days => $1)", self.max_age_days
-                        )
                 self.pool = pool
+        await self._purge(self.pool)
         return self.pool
 
     async def get(self, namespace: str, key: str) -> Any | None:
@@ -231,7 +294,9 @@ class Store:
     def __init__(self) -> None:
         self.name = _backend_name()
         if self.name == "postgres":
-            self.backend: Any = _Postgres(settings.RAG_DATABASE_URL, settings.LLM_RESPONSE_CACHE_DAYS)
+            self.backend: Any = _Postgres(
+                settings.RAG_DATABASE_URL, settings.LLM_RESPONSE_CACHE_DAYS, settings.RAG_RETENTION_DAYS
+            )
         elif self.name == "files":
             root = Path(settings.RAG_CACHE_DIR)
             self.backend = _Files(root if root.is_absolute() else _API_ROOT / root, settings.LLM_RESPONSE_CACHE_DAYS)

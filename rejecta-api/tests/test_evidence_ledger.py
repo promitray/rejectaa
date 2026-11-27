@@ -375,6 +375,69 @@ def test_store_never_uses_supabase_or_the_production_database(monkeypatch: pytes
     assert local_store.Store().name == "postgres"
 
 
+def test_supabase_needs_the_flag_and_its_own_project(monkeypatch: pytest.MonkeyPatch) -> None:
+    pooler = "aws-0-region.pooler.supabase.com:5432/postgres"
+    monkeypatch.setattr(settings, "RAG_STORE", "auto")
+    monkeypatch.setattr(settings, "DATABASE_URL", f"postgresql://rejecta_api.appref:p@{pooler}")
+    monkeypatch.setattr(settings, "MIGRATION_DATABASE_URL", "postgresql://postgres:p@db.ownerref.supabase.co:5432/postgres")
+    own_project = (f"postgresql://postgres.ragref:p@{pooler}", "postgresql://postgres:p@db.ragref.supabase.co:5432/postgres")
+    refused = (
+        f"postgresql://postgres.appref:other@{pooler}",  # same project, another role and password
+        "postgresql://postgres:p@db.appref.supabase.co:5432/postgres",  # same project, direct address
+        "postgresql://postgres.ownerref:p@aws-0-region.pooler.supabase.com:6543/postgres",
+        f"postgresql://postgres:p@{pooler}",  # no project ref to compare
+        f"postgresql://rejecta_api.appref:p@{pooler}",  # DATABASE_URL itself
+    )
+    monkeypatch.setattr(settings, "RAG_ALLOW_SUPABASE", False)
+    for url in own_project + refused:
+        monkeypatch.setattr(settings, "RAG_DATABASE_URL", url)
+        assert local_store.Store().name == "files", url
+    monkeypatch.setattr(settings, "RAG_ALLOW_SUPABASE", True)
+    for url in own_project:
+        monkeypatch.setattr(settings, "RAG_DATABASE_URL", url)
+        assert local_store.Store().name == "postgres", url
+    for url in refused:
+        monkeypatch.setattr(settings, "RAG_DATABASE_URL", url)
+        assert local_store.Store().name == "files", url
+
+
+def test_only_a_supabase_connection_uses_tls() -> None:
+    remote = local_store._Postgres("postgresql://postgres:p@db.ragref.supabase.co:5432/postgres", 30)
+    assert remote._connection_options() == {"ssl": "require", "statement_cache_size": 0}
+    # the host decides, not the rest of the address
+    local = local_store._Postgres("postgresql://u:supabase.com@localhost:5433/rejecta_local", 30)
+    assert local._connection_options() == {"ssl": False}
+
+
+def test_old_rows_are_deleted_once_a_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    deleted: list[tuple[str, int]] = []
+
+    class Pool:
+        async def execute(self, sql: str, days: int) -> None:
+            deleted.append((sql.split()[2], days))
+
+    clock = [1000.0]
+    monkeypatch.setattr(local_store.time, "monotonic", lambda: clock[0])
+    backend = local_store._Postgres("postgresql://u:p@localhost:5433/rejecta_local", 7, 30)
+    backend.pool = Pool()
+
+    async def use(after: float) -> None:
+        clock[0] += after
+        await backend._ready()
+
+    asyncio.run(use(0))
+    assert deleted == [("rag.kv", 7), ("rag.embeddings", 30), ("rag.paper_chunks", 30)]
+    asyncio.run(use(3600))
+    assert len(deleted) == 3
+    asyncio.run(use(local_store.PURGE_EVERY_SECONDS))
+    assert len(deleted) == 6
+
+    deleted.clear()
+    keeping = local_store._Postgres("postgresql://u:p@localhost:5433/rejecta_local", 7, 0)
+    asyncio.run(keeping._purge(Pool()))
+    assert deleted == [("rag.kv", 7)]
+
+
 def test_file_store_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "RAG_STORE", "files")
     monkeypatch.setattr(settings, "RAG_CACHE_DIR", str(tmp_path))

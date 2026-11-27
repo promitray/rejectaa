@@ -43,7 +43,7 @@ export default function Rebuttal(): ReactElement {
   } | null
 
   const [reviewerText, setReviewerText] = useState<string>(
-    state?.reviewer_text ?? (state?.rejection_reason ? `Editor / Reviewer Critique:\n${state.rejection_reason}` : '')
+    state?.reviewer_text ?? (state?.rejection_reason ? `Editor / Reviewer comment:\n${state.rejection_reason}` : '')
   )
   const [manuscriptContext, setManuscriptContext] = useState<string>('')
   const [journal, setJournal] = useState<string>(state?.journal ?? '')
@@ -60,7 +60,7 @@ export default function Rebuttal(): ReactElement {
     if (state?.reviewer_text) {
       setReviewerText(state.reviewer_text)
     } else if (state?.rejection_reason) {
-      setReviewerText(`Editor / Reviewer Critique:\n${state.rejection_reason}`)
+      setReviewerText(`Editor / Reviewer comment:\n${state.rejection_reason}`)
     }
     if (state?.journal) {
       setJournal(state.journal)
@@ -124,25 +124,25 @@ export default function Rebuttal(): ReactElement {
         return {
           bg: 'bg-emerald-50 text-emerald-800 border-emerald-300',
           label: 'Agree & Amend',
-          icon: '🟢',
+          icon: '',
         }
       case 'clarify_misconception':
         return {
           bg: 'bg-sky-50 text-sky-800 border-sky-300',
           label: 'Clarify Misconception',
-          icon: '🔵',
+          icon: '',
         }
       case 'partial_agree_bounded':
         return {
           bg: 'bg-amber-50 text-amber-800 border-amber-300',
           label: 'Bounded Counter-Proposal',
-          icon: '🟠',
+          icon: '',
         }
       case 'contest_with_evidence':
         return {
           bg: 'bg-purple-50 text-purple-800 border-purple-300',
           label: 'Contest with Evidence',
-          icon: '🟣',
+          icon: '',
         }
     }
   }
@@ -151,19 +151,12 @@ export default function Rebuttal(): ReactElement {
     <div className="max-w-7xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="border-b border-stone-200 pb-6 mb-8">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded bg-stone-900 text-stone-100">
-            Peer-Review Survival Engine
-          </span>
-          <span className="text-xs text-stone-500">v1.0 Diplomatic Decomposer</span>
-        </div>
         <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
           Rebuttal Writer
         </h1>
         <p className="text-sm text-stone-600 mt-2 max-w-3xl">
-          Decompose harsh or complex reviewer reports into discrete actionable critiques.
-          Generate publication-ready, evidence-backed point-by-point rebuttal letters with
-          calibrated diplomacy and zero emotional defensiveness.
+          Splits a reviewer report into separate comments and drafts a polite, point-by-point reply letter
+          based on your evidence.
         </p>
       </div>
 
@@ -182,7 +175,7 @@ export default function Rebuttal(): ReactElement {
               value={reviewerText}
               onChange={(e) => setReviewerText(e.target.value)}
               placeholder="Paste raw reviewer feedback here (e.g. 'Reviewer 1: 1. The novelty is not clearly established... 2. Characterization data are missing. Reviewer 2: 1. This claim is not supported...')"
-              className="w-full min-h-[220px] p-3 text-xs font-mono text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 leading-relaxed resize-y"
+              className="w-full min-h-[220px] p-3 text-xs font-mono text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-600 leading-relaxed resize-y"
             />
           </div>
 
@@ -194,7 +187,7 @@ export default function Rebuttal(): ReactElement {
               value={manuscriptContext}
               onChange={(e) => setManuscriptContext(e.target.value)}
               placeholder="Add the results, data, or methods you can cite in response. The draft will only state facts found here, so leave nothing out that supports your case (e.g. 'Reaction yield 87% at 60 °C, n = 3; cohort of 412 patients, median follow-up 18 months; interviews with 24 participants...')"
-              className="w-full min-h-[100px] p-3 text-xs text-stone-800 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 leading-relaxed resize-y"
+              className="w-full min-h-[100px] p-3 text-xs text-stone-800 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-600 leading-relaxed resize-y"
             />
           </div>
 
@@ -208,13 +201,13 @@ export default function Rebuttal(): ReactElement {
                 value={journal}
                 placeholder="e.g. Chemical Communications"
                 onChange={(e) => setJournal(e.target.value)}
-                className="w-full p-2 text-xs text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900"
+                className="w-full p-2 text-xs text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-600"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
-                Diplomatic Stance Tone
+                Reply tone
               </label>
               <select
                 value={authorTone}
@@ -223,7 +216,7 @@ export default function Rebuttal(): ReactElement {
                     e.target.value as 'collaborative' | 'diplomatic_firm' | 'formal_rigorous'
                   )
                 }
-                className="w-full p-2 text-xs text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 bg-white"
+                className="w-full p-2 text-xs text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-600 bg-white"
               >
                 <option value="collaborative">Collaborative (Standard)</option>
                 <option value="diplomatic_firm">Diplomatic & Firm</option>
@@ -235,17 +228,16 @@ export default function Rebuttal(): ReactElement {
           <button
             onClick={handleAnalyze}
             disabled={loading}
-            className="w-full py-3 px-4 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-100 font-medium text-xs transition disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium text-xs transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
                 <span className="inline-block animate-spin">⏳</span>
-                <span>Decomposing & Synthesizing Rebuttal...</span>
+                <span>Writing the rebuttal...</span>
               </>
             ) : (
               <>
-                <span>📝</span>
-                <span>Analyze & Synthesize Rebuttal</span>
+                <span>Write rebuttal</span>
               </>
             )}
           </button>
@@ -268,12 +260,12 @@ export default function Rebuttal(): ReactElement {
           >
           {!result && !loading && (
             <div className="border border-dashed border-stone-300 rounded-xl p-12 text-center text-stone-500 bg-stone-50">
-              <div className="text-3xl mb-3">📑</div>
+              <div className="text-3xl mb-3"></div>
               <h3 className="text-sm font-semibold text-stone-800 mb-1">
                 No Reviewer Report Loaded
               </h3>
               <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                Paste reviewer feedback on the left and click "Analyze & Synthesize Rebuttal" to decompose critiques into discrete cards.
+                Paste reviewer feedback on the left and click "Write rebuttal" to see each comment on its own card.
               </p>
             </div>
           )}
@@ -281,41 +273,41 @@ export default function Rebuttal(): ReactElement {
           {result && (
             <>
               {/* Strategy Overview Strip */}
-              <div className="p-5 rounded-xl bg-stone-900 text-stone-100 space-y-3">
+              <div className="p-5 rounded-xl bg-primary-50 border border-primary-200 text-stone-900 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-widest bg-stone-700 px-2 py-0.5 rounded text-stone-200">
-                      Negotiation Overview
+                    <span className="text-[10px] font-bold uppercase tracking-widest bg-primary-100 px-2 py-0.5 rounded text-primary-800">
+                      Overview
                     </span>
-                    <span className="text-xs text-stone-300 font-mono">
-                      {result.total_comments_identified} Critiques Decomposed
+                    <span className="text-xs text-stone-600 font-mono">
+                      {result.total_comments_identified} {result.total_comments_identified === 1 ? 'comment' : 'comments'} found
                     </span>
                   </div>
                   <button
                     onClick={handleCopyFullExport}
-                    className="text-xs px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 flex items-center gap-1.5 transition"
+                    className="text-xs px-2.5 py-1 rounded bg-white hover:bg-primary-100 text-primary-700 border border-primary-200 flex items-center gap-1.5 transition"
                   >
-                    <span>{exportCopied ? '✓ Copied' : '📋 Copy Full Letter'}</span>
+                    <span>{exportCopied ? '✓ Copied' : 'Copy Full Letter'}</span>
                   </button>
                 </div>
 
-                <p className="text-xs text-stone-300 leading-relaxed">
+                <p className="text-xs text-stone-600 leading-relaxed">
                   {result.overall_negotiation_strategy}
                 </p>
 
                 {/* Category Breakdown Chips */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-stone-800">
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                    🟢 {result.category_breakdown.agree_and_amend ?? 0} Agree & Amend
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-primary-200">
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    {result.category_breakdown.agree_and_amend ?? 0} Agree & Amend
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800">
-                    🔵 {result.category_breakdown.clarify_misconception ?? 0} Clarify
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                    {result.category_breakdown.clarify_misconception ?? 0} Clarify
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
-                    🟠 {result.category_breakdown.partial_agree_bounded ?? 0} Bounded
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                    {result.category_breakdown.partial_agree_bounded ?? 0} Bounded
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
-                    🟣 {result.category_breakdown.contest_with_evidence ?? 0} Contest
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200">
+                    {result.category_breakdown.contest_with_evidence ?? 0} Contest
                   </span>
                 </div>
               </div>
@@ -332,7 +324,7 @@ export default function Rebuttal(): ReactElement {
                       className="p-3 bg-white border border-stone-200 rounded-lg text-xs"
                     >
                       <div className="font-semibold text-stone-900 mb-1">
-                        {b.reviewer_id} ({b.total_comments} points)
+                        {b.reviewer_id} ({b.total_comments} {b.total_comments === 1 ? 'point' : 'points'})
                       </div>
                       <p className="text-stone-500 text-[11px] leading-relaxed">
                         {b.negotiation_summary}
@@ -414,7 +406,7 @@ export default function Rebuttal(): ReactElement {
 
                       {/* Core Critique Summary */}
                       <div className="text-xs text-stone-500">
-                        <span className="font-semibold text-stone-700">Critique Focus:</span>{' '}
+                        <span className="font-semibold text-stone-700">Comment focus:</span>{' '}
                         {comment.core_critique_summary}
                       </div>
 
@@ -434,7 +426,7 @@ export default function Rebuttal(): ReactElement {
                               [comment.comment_id]: e.target.value,
                             })
                           }
-                          className="w-full min-h-[90px] p-2.5 text-xs text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 leading-relaxed resize-y"
+                          className="w-full min-h-[90px] p-2.5 text-xs text-stone-900 border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-600 leading-relaxed resize-y"
                         />
                       </div>
 
@@ -483,13 +475,13 @@ export default function Rebuttal(): ReactElement {
                             }
                             className="text-xs px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 transition"
                           >
-                            ✨ Polish in Voice Calibrator
+                            Polish in Voice Calibrator
                           </button>
                           <button
                             onClick={() => handleCopyComment(comment.comment_id)}
-                            className="text-xs px-2.5 py-1 rounded bg-stone-900 hover:bg-stone-800 text-stone-100 transition"
+                            className="text-xs px-2.5 py-1 rounded bg-primary-600 hover:bg-primary-700 text-white transition"
                           >
-                            {copiedId === comment.comment_id ? '✓ Copied' : '📋 Copy Point'}
+                            {copiedId === comment.comment_id ? '✓ Copied' : 'Copy Point'}
                           </button>
                         </div>
                       </div>
@@ -544,9 +536,9 @@ export default function Rebuttal(): ReactElement {
                   </h3>
                   <button
                     onClick={handleCopyFullExport}
-                    className="text-xs px-3 py-1 rounded bg-stone-900 hover:bg-stone-800 text-stone-100 transition"
+                    className="text-xs px-3 py-1 rounded bg-primary-600 hover:bg-primary-700 text-white transition"
                   >
-                    {exportCopied ? '✓ Copied' : '📋 Copy Full Letter'}
+                    {exportCopied ? '✓ Copied' : 'Copy Full Letter'}
                   </button>
                 </div>
                 <pre className="p-4 bg-stone-50 border border-stone-200 rounded-lg text-xs font-mono text-stone-800 overflow-x-auto max-h-72 whitespace-pre-wrap leading-relaxed">

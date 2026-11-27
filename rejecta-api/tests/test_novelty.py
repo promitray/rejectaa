@@ -452,7 +452,7 @@ def test_r3_2_skeptic_and_limits_need_a_concrete_detail_and_checks_fill_the_obje
     assert checks["exclusion"]["ids"] == ["P6.4"]
     c3 = found["C3"]["skeptic"]  # comparative claim: unequal tuning budgets is the objection
     assert c3["from_check"] and c3["ids"] == ["P6.3"] and "not tuned equally" in c3["text"]
-    plain = run(answer)
+    plain = run(answer, context=ctx(methods="Each model was fitted on the training set and scored on the test set."))
     assert {d["check"]: d for d in plain.novelty["design_checks"]}["split"]["text"] == "the paper does not say how the data are split"
 
 
@@ -531,3 +531,16 @@ def test_r3_8_ranking_statement_checked_against_the_table() -> None:
     assert f["quotes"][1]["quote"] == "ESOL (1,128) | RMSE | 1.20 | 0.90 | 0.85"
     from models import ConsistencyFinding
     assert ConsistencyFinding(kind="ranking_mismatch", severity="minor", message=f["message"]).severity == "minor"
+
+
+def test_a_paper_without_training_data_is_not_asked_for_a_split_and_a_drawing_note_is_no_exclusion() -> None:
+    bench = (
+        "The products were isolated by column chromatography. "
+        "Hydrogen atoms are omitted for clarity. "
+        "The orbitals were computed at the same level of theory."
+    )
+    checks = {d["check"] for d in run(context=ctx(methods=bench)).novelty["design_checks"]}
+    assert "split" not in checks and "exclusion" not in checks
+    left_out = bench + " Two substrates were excluded from the comparison."
+    found = {d["check"] for d in run(context=ctx(methods=left_out)).novelty["design_checks"]}
+    assert "exclusion" in found

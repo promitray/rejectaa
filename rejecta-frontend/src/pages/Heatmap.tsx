@@ -38,7 +38,7 @@ const METRIC_GUIDES: Record<MetricKey, MetricGuide> = {
     whatItIs:
       'Count of sentences that crossed the formulaic threshold out of total sentences in the text.',
     howItWorks:
-      'Sentences are flagged when their individual stylometric score exceeds 0.58.',
+      'Sentences are flagged when their own style score is above 0.58.',
     benchmarks: [
       { range: '0 Flagged', label: 'Clean — no sentences flagged', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
       { range: '1+ Flagged', label: 'Candidate sentences for rephrasing', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
@@ -60,14 +60,14 @@ const METRIC_GUIDES: Record<MetricKey, MetricGuide> = {
   },
   cadence_burstiness: {
     key: 'cadence_burstiness',
-    title: 'Cadence Burstiness (CV)',
+    title: 'Sentence rhythm (CV)',
     badge: 'Rhythm & Variation',
     whatItIs:
-      'Variation in sentence lengths. Human writing naturally alternates between short punchy sentences and longer explanations.',
+      'Variation in sentence lengths. Prose that mixes short and long sentences scores higher.',
     howItWorks:
       'Coefficient of Variation (CV = standard deviation / mean sentence length).',
     benchmarks: [
-      { range: '≥ 0.35', label: 'Dynamic Human Cadence', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      { range: '≥ 0.35', label: 'Varied rhythm', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
       { range: '0.22 – 0.34', label: 'Moderate Variation', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
       { range: '< 0.22', label: 'Monotonous Rhythm', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
     ],
@@ -106,7 +106,7 @@ export default function Heatmap(): ReactElement {
 
   const handleAnalyze = async (): Promise<void> => {
     if (!text.trim() || text.trim().length < 20) {
-      setError('Please provide at least 20 characters for stylometric analysis.')
+      setError('Please provide at least 20 characters to check.')
       return
     }
     setError(null)
@@ -141,17 +141,11 @@ export default function Heatmap(): ReactElement {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="border-b border-stone-200 pb-6 mb-8">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded bg-stone-900 text-stone-100">
-            Stylometric Cadence Diagnostic
-          </span>
-          <span className="text-xs text-stone-500">v2.0 Explainable Heatmap</span>
-        </div>
         <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
-          AI Signal Heatmap
+          Writing Signals Heatmap
         </h1>
         <p className="text-sm text-stone-600 mt-2 max-w-2xl leading-relaxed">
           Finds formulaic phrasing (stock phrases, inflated verbs, hype words, template sentences, empty conclusions),
@@ -170,7 +164,7 @@ export default function Heatmap(): ReactElement {
             value={journal}
             onChange={(e) => setJournal(e.target.value)}
             placeholder="e.g. Polymer Chemistry"
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
           />
         </div>
 
@@ -183,7 +177,7 @@ export default function Heatmap(): ReactElement {
             value={field}
             onChange={(e) => setField(e.target.value)}
             placeholder="e.g. Polymer chemistry"
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
           />
         </div>
 
@@ -192,9 +186,9 @@ export default function Heatmap(): ReactElement {
             type="button"
             disabled={loading}
             onClick={handleAnalyze}
-            className="w-full py-2.5 px-4 rounded bg-stone-900 text-white text-xs font-semibold tracking-wider uppercase hover:bg-stone-800 disabled:opacity-50 transition"
+            className="w-full py-2.5 px-4 rounded bg-primary-600 text-white text-xs font-semibold tracking-wider uppercase hover:bg-primary-700 disabled:opacity-50 transition"
           >
-            {loading ? 'Analyzing Stylometrics...' : 'Run Heatmap Analysis'}
+            {loading ? 'Checking your text...' : 'Run Heatmap Analysis'}
           </button>
         </div>
       </div>
@@ -221,7 +215,7 @@ export default function Heatmap(): ReactElement {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Paste manuscript draft text here..."
-          className="w-full h-32 p-3 font-sans text-sm text-stone-800 border border-stone-300 rounded bg-stone-50/50 resize-y focus:outline-none focus:ring-1 focus:ring-stone-900 leading-relaxed placeholder:text-stone-400"
+          className="w-full h-32 p-3 font-sans text-sm text-stone-800 border border-stone-300 rounded bg-stone-50/50 resize-y focus:outline-none focus:ring-1 focus:ring-primary-600 leading-relaxed placeholder:text-stone-400"
         />
       </div>
       {/* Error alert */}
@@ -261,7 +255,7 @@ export default function Heatmap(): ReactElement {
                 <span className="font-semibold text-amber-950">
                   Small sample notice ({result.total_sentences} {result.total_sentences === 1 ? 'sentence' : 'sentences'}):
                 </span>{' '}
-                Stylometric cadence and burstiness (CV) fluctuate on short passages. For reliable analysis, 15+ sentences are recommended.
+                Sentence rhythm scores (CV) vary a lot on short passages. For reliable analysis, 15+ sentences are recommended.
               </div>
             </div>
           )}
@@ -279,7 +273,7 @@ export default function Heatmap(): ReactElement {
                   e.stopPropagation()
                   setActiveMetricHelp('stylistic_signal')
                 }}
-                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-stone-900 hover:text-white hover:border-stone-900 transition shadow-xs"
+                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-primary-600 hover:text-white hover:border-primary-600 transition shadow-xs"
                 title="Click to learn how Stylistic Signal Index works"
                 aria-label="Stylistic Signal Index Info"
               >
@@ -315,7 +309,7 @@ export default function Heatmap(): ReactElement {
                   e.stopPropagation()
                   setActiveMetricHelp('flagged_sentences')
                 }}
-                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-stone-900 hover:text-white hover:border-stone-900 transition shadow-xs"
+                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-primary-600 hover:text-white hover:border-primary-600 transition shadow-xs"
                 title="Click to learn how Sentences Flagged works"
                 aria-label="Sentences Flagged Info"
               >
@@ -343,7 +337,7 @@ export default function Heatmap(): ReactElement {
                   e.stopPropagation()
                   setActiveMetricHelp('avg_length')
                 }}
-                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-stone-900 hover:text-white hover:border-stone-900 transition shadow-xs"
+                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-primary-600 hover:text-white hover:border-primary-600 transition shadow-xs"
                 title="Click to learn how Avg Sentence Length works"
                 aria-label="Avg Sentence Length Info"
               >
@@ -360,7 +354,7 @@ export default function Heatmap(): ReactElement {
               </div>
             </div>
 
-            {/* 4. Cadence Burstiness (CV) */}
+            {/* 4. Sentence rhythm (CV) */}
             <div
               onClick={() => setActiveMetricHelp('cadence_burstiness')}
               className="relative group p-4 bg-white rounded-lg border border-stone-200 hover:border-stone-400 text-center cursor-pointer transition shadow-xs hover:shadow-sm"
@@ -371,9 +365,9 @@ export default function Heatmap(): ReactElement {
                   e.stopPropagation()
                   setActiveMetricHelp('cadence_burstiness')
                 }}
-                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-stone-900 hover:text-white hover:border-stone-900 transition shadow-xs"
-                title="Click to learn how Cadence Burstiness works"
-                aria-label="Cadence Burstiness Info"
+                className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-[10px] font-bold text-stone-500 hover:bg-primary-600 hover:text-white hover:border-primary-600 transition shadow-xs"
+                title="Click to learn how sentence rhythm is measured"
+                aria-label="Sentence rhythm info"
               >
                 i
               </button>
@@ -381,7 +375,7 @@ export default function Heatmap(): ReactElement {
                 {result.readability_metrics.sentence_burstiness_index}
               </div>
               <div className="text-[11px] text-stone-500 uppercase tracking-wider mt-1">
-                Cadence Burstiness (CV)
+                Sentence rhythm (CV)
               </div>
               {result.readability_metrics.burstiness_qualitative_tag && (
                 <div className="text-[10px] text-stone-600 font-medium mt-1">
@@ -561,7 +555,7 @@ export default function Heatmap(): ReactElement {
               <button
                 type="button"
                 onClick={() => setActiveMetricHelp(null)}
-                className="py-1.5 px-4 rounded bg-stone-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-stone-800 transition"
+                className="py-1.5 px-4 rounded bg-primary-600 text-white text-xs font-semibold uppercase tracking-wider hover:bg-primary-700 transition"
               >
                 Got It / Close
               </button>
@@ -576,7 +570,7 @@ export default function Heatmap(): ReactElement {
         <div className="lg:col-span-2 flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-              Interactive Stylometric Overlay
+              Highlighted text
             </span>
             <div className="flex items-center gap-3 text-xs text-stone-500">
               <span className="flex items-center gap-1">
@@ -636,7 +630,7 @@ export default function Heatmap(): ReactElement {
                       onClick={() => handleSendToCalibrator(para.text)}
                       className="text-[11px] font-semibold text-stone-900 hover:text-stone-700 underline flex items-center gap-1 transition"
                     >
-                      ✨ Calibrate Paragraph in Voice Calibrator →
+                      Calibrate Paragraph in Voice Calibrator →
                     </button>
                   </div>
 
@@ -659,7 +653,7 @@ export default function Heatmap(): ReactElement {
                             setSelectedParagraph(para)
                           }}
                           className={`cursor-pointer px-1 py-0.5 rounded transition ${bgClass} ${
-                            isSelected ? 'ring-2 ring-stone-900' : ''
+                            isSelected ? 'ring-2 ring-primary-600' : ''
                           }`}
                           title={`Score: ${Math.round(sent.signal_score * 100)}% - Click to inspect`}
                         >
@@ -684,7 +678,7 @@ export default function Heatmap(): ReactElement {
         <div className="flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-              Stylometric Inspector
+              Sentence details
             </span>
             {selectedSentence && (
               <span className="text-xs text-stone-500">
@@ -714,7 +708,7 @@ export default function Heatmap(): ReactElement {
                         ? 'Formulaic'
                         : selectedSentence.level === 'moderate'
                         ? 'Moderate Pattern'
-                        : 'Clean Cadence'}
+                        : 'No signals'}
                     </span>
                   </div>
                   <div className="text-2xl font-bold text-stone-900">
@@ -734,7 +728,7 @@ export default function Heatmap(): ReactElement {
                 {/* 4 Feature Dimensions Breakdown */}
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-700 block mb-2">
-                    Four-Dimension Stylometric Breakdown:
+                    Four writing measures:
                   </span>
                   <div className="space-y-2 text-xs">
                     <div>
@@ -746,7 +740,7 @@ export default function Heatmap(): ReactElement {
                       </div>
                       <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-stone-900 h-full"
+                          className="bg-primary-600 h-full"
                           style={{
                             width: `${selectedSentence.feature_scores.sentence_length_uniformity * 100}%`,
                           }}
@@ -763,7 +757,7 @@ export default function Heatmap(): ReactElement {
                       </div>
                       <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-stone-900 h-full"
+                          className="bg-primary-600 h-full"
                           style={{
                             width: `${selectedSentence.feature_scores.transition_repetition * 100}%`,
                           }}
@@ -780,7 +774,7 @@ export default function Heatmap(): ReactElement {
                       </div>
                       <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-stone-900 h-full"
+                          className="bg-primary-600 h-full"
                           style={{
                             width: `${selectedSentence.feature_scores.passive_construction_ratio * 100}%`,
                           }}
@@ -797,7 +791,7 @@ export default function Heatmap(): ReactElement {
                       </div>
                       <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-stone-900 h-full"
+                          className="bg-primary-600 h-full"
                           style={{
                             width: `${selectedSentence.feature_scores.lexical_repetition * 100}%`,
                           }}
@@ -810,7 +804,7 @@ export default function Heatmap(): ReactElement {
                 {/* Diagnostics List */}
                 <div className="p-3 bg-white rounded border border-stone-200 space-y-1.5">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-700 block">
-                    Explainable Diagnostics:
+                    Why this was flagged:
                   </span>
                   <ul className="text-xs text-stone-600 space-y-1 list-disc list-inside">
                     {selectedSentence.diagnostics.map((d, i) => (
@@ -819,7 +813,7 @@ export default function Heatmap(): ReactElement {
                   </ul>
                   {selectedSentence.suggested_remedy && (
                     <div className="mt-2 pt-2 border-t border-stone-100 text-xs text-sky-800 font-medium">
-                      💡 Remedy: {selectedSentence.suggested_remedy}
+                      Remedy: {selectedSentence.suggested_remedy}
                     </div>
                   )}
                 </div>
@@ -829,15 +823,15 @@ export default function Heatmap(): ReactElement {
                   <button
                     type="button"
                     onClick={() => handleSendToCalibrator(selectedParagraph.text)}
-                    className="w-full py-2.5 px-3 rounded bg-stone-900 text-white text-xs font-semibold tracking-wider uppercase hover:bg-stone-800 transition"
+                    className="w-full py-2.5 px-3 rounded bg-primary-600 text-white text-xs font-semibold tracking-wider uppercase hover:bg-primary-700 transition"
                   >
-                    ✨ Calibrate Selected Paragraph →
+                    Calibrate Selected Paragraph →
                   </button>
                 )}
               </div>
             ) : (
               <div className="h-full flex items-center justify-center text-stone-400 text-xs italic">
-                Click any sentence on the left to inspect its stylometric metrics.
+                Click a sentence on the left to see its scores.
               </div>
             )}
           </div>

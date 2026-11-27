@@ -20,7 +20,7 @@ interface Props {
 }
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-900'
+  'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primary-600'
 
 export default function AuthorsEditor({ authors, onChange, states, onRetry, onAnalyse, busy, error }: Props): ReactElement {
   const [touched, setTouched] = useState<Set<string>>(new Set())
@@ -40,7 +40,7 @@ export default function AuthorsEditor({ authors, onChange, states, onRetry, onAn
   const firstIndexOf = (orcid: string): number => authors.findIndex((a) => normaliseOrcid(a.orcid) === orcid)
 
   return (
-    <fieldset className="w-full rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <fieldset className="w-full min-w-0 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
       <legend className="sr-only">Authors</legend>
       <h2 className="text-base font-semibold text-gray-900">
         Authors <span className="text-sm font-normal text-gray-500">(optional)</span>
@@ -72,7 +72,7 @@ export default function AuthorsEditor({ authors, onChange, states, onRetry, onAn
                     id={`${author.key}-role`}
                     value={author.role}
                     onChange={(event) => patch(author.key, { role: event.target.value as AuthorRole })}
-                    className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 outline-none focus:border-gray-900"
+                    className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 outline-none focus:border-primary-600"
                   >
                     {(Object.keys(ROLE_LABEL) as AuthorRole[]).map((role) => (
                       <option key={role} value={role}>
@@ -200,7 +200,7 @@ export default function AuthorsEditor({ authors, onChange, states, onRetry, onAn
         type="button"
         onClick={onAnalyse}
         disabled={busy}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-70"
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-70"
       >
         {busy ? (
           <span

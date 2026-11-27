@@ -27,6 +27,7 @@ def _offline_review_defaults(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "NOVELTY_FROM_CLAIMS", False)
     monkeypatch.setattr(settings, "LITERATURE_KB_ENABLED", False)
     monkeypatch.setattr(settings, "RAG_STORE", "off")
+    monkeypatch.setattr(settings, "RAG_ALLOW_SUPABASE", False)  # not whatever .env says
     monkeypatch.setattr(settings, "LLM_RESPONSE_CACHE", False)
     local_store.reset_store()
     yield

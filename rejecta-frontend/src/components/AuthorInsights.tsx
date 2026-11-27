@@ -22,7 +22,7 @@ interface Loaded {
 }
 
 const COMBINED = 'combined'
-const SLICE_COLORS = ['#111827', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#9ca3af']
+const SLICE_COLORS = ['#1379e3', '#2bbf8f', '#0f5399', '#f5a53c', '#7cc0f5', '#98a2b3']
 const nf = new Intl.NumberFormat('en')
 
 export default function AuthorInsights({ authors, states }: Props): ReactElement {
@@ -131,7 +131,7 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
       aria-selected={active}
       onClick={onClick}
       className={`max-w-[10rem] truncate rounded-full px-3 py-1 text-xs ${
-        active ? 'bg-black text-white' : 'border border-gray-300 bg-white text-gray-600 hover:border-gray-500'
+        active ? 'bg-primary-600 text-white' : 'border border-gray-300 bg-white text-gray-600 hover:border-gray-500'
       }`}
     >
       {children}
@@ -240,7 +240,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis allowDecimals={false} width={40} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip cursor={{ fill: '#f3f4f6' }} contentStyle={tooltipStyle} formatter={(v: number) => [v, 'Papers']} />
-                <Bar dataKey="papers" fill="#111827" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="papers" fill="#1379e3" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -257,7 +257,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis allowDecimals={false} width={40} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip cursor={{ fill: '#f3f4f6' }} contentStyle={tooltipStyle} formatter={(v: number) => [nf.format(v), 'Citations']} />
-                <Bar dataKey="citations" fill="#2563eb" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="citations" fill="#2bbf8f" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -326,7 +326,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-gray-100">
                   <div
-                    className="h-1.5 rounded-full bg-gray-900"
+                    className="h-1.5 rounded-full bg-primary-600"
                     style={{ width: `${Math.max(4, (journal.works / topJournalWorks) * 100)}%` }}
                   />
                 </div>

@@ -58,3 +58,8 @@ export interface Me extends UserPublic {
 }
 
 export type FeatureKey = 'analyse_paper' | 'voice_calibrate' | 'abstract_forge' | 'rebuttal_writer' | 'ai_heatmap'
+
+// The feature catalogue in the database still has the old name; users see this one.
+export function featureName(feature: { key: string; name: string }): string {
+  return feature.key === 'ai_heatmap' ? 'Writing Signals Heatmap' : feature.name
+}

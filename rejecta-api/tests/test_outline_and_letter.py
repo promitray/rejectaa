@@ -226,6 +226,12 @@ def test_a_verdict_that_contradicts_the_decision_is_replaced() -> None:
     assert out.oracle_letter == "old letter"  # too little verified: the first letter stays
 
 
+def test_the_report_carries_the_decision_its_verdict_was_written_for() -> None:
+    answer = {"verdict": {"text": "I would send this to review.", "refs": ["F1"]}, "letter": [], "journal_fit": []}
+    out = asyncio.run(editor_letter.rewrite(analysis(80, [MAJOR, MAJOR]), ctx(), {}, Writer(answer)))
+    assert out.editor_decision == editor_letter.REVISE  # a score of 80 reads "interested"; the letter says revise
+
+
 def test_retracted_papers_keep_the_code_verdict() -> None:
     from models import PublicationStatus
 

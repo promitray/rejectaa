@@ -366,6 +366,8 @@ _OVERCLAIM = re.compile(
 )
 _MATHEMATICAL = re.compile(r"\b(?:Theorem|Lemma|Proposition|Corollary)\s+\d")
 _ABSTRACT_NUMBER = re.compile(r"(?<![\w.\-])(?<!\d,)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?!\w|,\d|\.\d)")
+# a preprint server's stamp can end up inside the abstract: the digits of a DOI or a web address are not results
+_ADDRESS = re.compile(r"(?i)(?:https?://|www\.)\S+|\b(?:doi:\s*)?10\.\d{4,9}/\S+")
 # a claim the authors make about their own work (a strong word about earlier work is not this paper's claim)
 _OWN_CLAIM = re.compile(r"(?i)\b(?:we|our|us|this (?:work|study|paper|method|approach|system|model)|here|herein|the proposed)\b")
 
@@ -494,7 +496,7 @@ def _results(text: str, paper: PaperText, abstract_body: str) -> list[SectionChe
     # numbers in the abstract that the paper never gives
     body_values = [float(v.replace(",", "")) for v in _ABSTRACT_NUMBER.findall(abstract_body)]
     missing: list[tuple[str, str]] = []
-    abstract = _clean(paper.abstract)
+    abstract = _ADDRESS.sub(" ", _clean(paper.abstract))
     for match in _ABSTRACT_NUMBER.finditer(abstract):
         raw = match.group(1)
         value = float(raw.replace(",", ""))

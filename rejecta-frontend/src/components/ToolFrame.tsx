@@ -1,12 +1,12 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import type { FeatureKey, FeatureUsage } from '../auth/types'
+import { featureName, type FeatureKey, type FeatureUsage } from '../auth/types'
 
 function summary(f: FeatureUsage): { text: string; tone: 'normal' | 'low' | 'out' } {
   if (!f.enabled) {
     return {
-      text: f.reason === 'feature_disabled' ? `${f.name} is temporarily unavailable.` : `${f.name} is not included in your plan.`,
+      text: f.reason === 'feature_disabled' ? `${featureName(f)} is temporarily unavailable.` : `${featureName(f)} is not included in your plan.`,
       tone: 'out',
     }
   }
@@ -38,9 +38,9 @@ export default function ToolFrame({ feature, children }: { feature: FeatureKey; 
     <>
       {info ? (
         <div className={`border-b ${tones[info.tone]} print:hidden`}>
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-xs">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 text-xs">
             <span>
-              <span className="font-medium">{usage?.name}</span> · {info.text}
+              <span className="font-medium">{usage ? featureName(usage) : null}</span> · {info.text}
             </span>
             <Link to="/account" className="shrink-0 underline-offset-2 hover:underline">
               {me?.plan?.name ?? ''} plan

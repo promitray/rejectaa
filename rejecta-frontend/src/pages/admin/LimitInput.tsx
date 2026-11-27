@@ -28,7 +28,7 @@ export default function LimitInput({
           const n = e.target.value === '' ? 0 : Math.max(0, Math.floor(Number(e.target.value)))
           onChange(Number.isFinite(n) ? n : 0)
         }}
-        className="w-24 rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-gray-900 disabled:bg-gray-50"
+        className="w-24 rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-primary-600 disabled:bg-gray-50"
       />
       <label className="flex items-center gap-1.5 whitespace-nowrap text-xs text-gray-600">
         <input

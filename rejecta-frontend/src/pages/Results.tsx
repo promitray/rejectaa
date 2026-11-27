@@ -87,6 +87,12 @@ const STATUS_BADGE: Record<CitationStatus, string> = {
   unverified: 'bg-gray-100 text-gray-600',
 }
 
+const DECISION_COPY: Record<NonNullable<AnalysisResult['editor_decision']>, string> = {
+  send_to_review: 'Recommend for review',
+  revise_first: 'Revise before review',
+  desk_reject: 'Desk rejection likely',
+}
+
 // Scores at or above this read as polish suggestions, not warnings.
 const SUGGESTION_SCORE = 75
 
@@ -203,7 +209,7 @@ export default function Results(): ReactElement {
   const copySections = new Map((paperCopy?.sections ?? []).filter((s) => s.mapped).map((s) => [s.name, s.id]))
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <section className="rounded-xl border border-gray-200 bg-white p-5">
         <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[auto_1fr_auto]">
           <Frowns mood={analysis.mood} size={80} />
@@ -214,7 +220,11 @@ export default function Results(): ReactElement {
                 {mood.label}
               </span>
               <span className="text-sm text-gray-700">
-                {retracted ? 'Retracted — no recommendation' : mood.description}
+                {retracted
+                  ? 'Retracted — no recommendation'
+                  : analysis.editor_decision
+                    ? DECISION_COPY[analysis.editor_decision]
+                    : mood.description}
               </span>
               {typeLabel ? <Chip className="bg-stone-100 text-stone-700">{typeLabel}</Chip> : null}
             </div>
@@ -251,11 +261,8 @@ export default function Results(): ReactElement {
       {result.revision ? <RevisionPanel revision={result.revision} /> : null}
 
       {/* Voice Calibrator Quick Action Callout */}
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 p-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs text-white">
-            ✨
-          </span>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 print:hidden">
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-900">
               Voice Calibrator Available
@@ -265,19 +272,20 @@ export default function Results(): ReactElement {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() =>
               navigate('/forge', {
                 state: {
                   journal: result.journal.target,
+                  field: result.analysis.field ?? undefined,
                 },
               })
             }
             className="shrink-0 rounded-lg border border-purple-300 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-900 hover:bg-purple-100 transition"
           >
-            🔨 Abstract Forge
+            Abstract Forge
           </button>
           <button
             type="button"
@@ -285,12 +293,13 @@ export default function Results(): ReactElement {
               navigate('/heatmap', {
                 state: {
                   journal: result.journal.target,
+                  field: result.analysis.field ?? undefined,
                 },
               })
             }
             className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 transition"
           >
-            Cadence Heatmap
+            Writing Signals
           </button>
           <button
             type="button"
@@ -298,10 +307,11 @@ export default function Results(): ReactElement {
               navigate('/calibrate', {
                 state: {
                   journal: result.journal.target,
+                  field: result.analysis.field ?? undefined,
                 },
               })
             }
-            className="shrink-0 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 transition"
+            className="shrink-0 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 transition"
           >
             Voice Calibrator →
           </button>
@@ -380,7 +390,7 @@ export default function Results(): ReactElement {
           </Panel>
         ) : null}
 
-        <Panel title="Citation autopsy" badge="free" icon="⌕">
+        <Panel title="Reference check" badge="free" icon="⌕">
           <div className="flex flex-wrap gap-2">
             <Chip className="bg-green-50 text-green-700">{result.citations.verified} verified</Chip>
             <Chip className="bg-red-50 text-red-700">{result.citations.ghost} ghost</Chip>
@@ -586,7 +596,7 @@ export default function Results(): ReactElement {
             reset()
             navigate('/app')
           }}
-          className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white"
+          className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white"
         >
           Analyse another paper
         </button>
@@ -603,12 +613,13 @@ export default function Results(): ReactElement {
             navigate('/calibrate', {
               state: {
                 journal: result.journal.target,
+                field: result.analysis.field ?? undefined,
               },
             })
           }
           className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50 transition"
         >
-          ✨ How do I fix this? (Voice Calibrator)
+          Fix in Voice Calibrator
         </button>
         <button
           type="button"
@@ -616,12 +627,13 @@ export default function Results(): ReactElement {
             navigate('/heatmap', {
               state: {
                 journal: result.journal.target,
+                field: result.analysis.field ?? undefined,
               },
             })
           }
           className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50 transition"
         >
-          📊 Inspect Cadence (Heatmap)
+          Writing Signals Heatmap
         </button>
       </div>
     </div>
@@ -739,7 +751,7 @@ function PaperCopyPanel({ copy }: { copy: DocumentInfo }): ReactElement {
           type="button"
           disabled={busy}
           onClick={() => run(() => downloadDocument(copy.id, `${base}-rejecta-v${copy.version}.docx`))}
-          className="rounded bg-stone-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+          className="rounded bg-primary-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
         >
           Download paper (.docx)
         </button>
@@ -1158,6 +1170,20 @@ function StrengthRows({ c }: { c: NoveltyContribution }): ReactElement {
   )
 }
 
+/** A numbered citation ("4–8") reads as a stray number without "Ref.". */
+function citationName(citation: string): string {
+  return /^[\d\s,\u2013-]+$/.test(citation) ? `Ref. ${citation}` : citation
+}
+
+function priorGroups(prior: NoveltyContribution['prior']): [string, NoveltyContribution['prior']][] {
+  const groups = new Map<string, NoveltyContribution['prior']>()
+  for (const item of prior) {
+    const label = item.by_scope ? 'Within scope of' : RELATION_LABEL[item.relation] ?? item.relation
+    groups.set(label, [...(groups.get(label) ?? []), item])
+  }
+  return [...groups]
+}
+
 function NoveltyClaim({ c }: { c: NoveltyContribution }): ReactElement {
   return (
     <li className="rounded-lg border border-gray-200 p-3">
@@ -1179,11 +1205,15 @@ function NoveltyClaim({ c }: { c: NoveltyContribution }): ReactElement {
             <Ids ids={c.scope.ids} />
           </Row>
         ) : null}
-        {c.prior.map((p) => (
-          <Row key={`${p.relation}-${p.ids.join()}`} label={p.by_scope ? 'Within scope of' : RELATION_LABEL[p.relation] ?? p.relation}>
-            {p.citations.join('; ')}
-            {p.by_scope ? <span className="text-gray-600"> — earlier work on {p.covers}, which this claim falls under</span> : null}
-            <Ids ids={p.ids} />
+        {priorGroups(c.prior).map(([label, items]) => (
+          <Row key={label} label={label}>
+            {items.map((p, index) => (
+              <span key={index} className={p.by_scope ? 'block' : 'mr-3 inline-block'}>
+                {p.citations.map(citationName).join('; ')}
+                {p.by_scope ? <span className="text-gray-600"> — earlier work on {p.covers}, which this claim falls under</span> : null}
+                <Ids ids={p.ids} />
+              </span>
+            ))}
           </Row>
         ))}
         {c.theory ? (
@@ -1726,14 +1756,14 @@ function SectionRow({
                   onClick={() =>
                     navigate('/forge', {
                       state: {
-                        text: `[Abstract Section]\nIssue to address: ${section.issue ?? 'Synthesize 3 targeted architectures'}\nRemediation focus: ${section.fix ?? 'Discoverability, Clarity, and High-Impact Narrative'}`,
+                        text: `[Abstract Section]\nIssue to address: ${section.issue ?? 'Write 3 abstract versions'}\nRemediation focus: ${section.fix ?? 'Discoverability, Clarity, and High-Impact Narrative'}`,
                         journal: targetJournal,
                       },
                     })
                   }
                   className="inline-flex items-center gap-1 rounded border border-purple-300 bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-900 hover:bg-purple-100 transition"
                 >
-                  <span>🔨 Forge 3 Abstracts</span>
+                  <span>Forge 3 Abstracts</span>
                 </button>
               )}
               <button
@@ -1741,14 +1771,14 @@ function SectionRow({
                 onClick={handleHeatmapSection}
                 className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:bg-stone-50 transition"
               >
-                <span>📊 Heatmap</span>
+                <span>Heatmap</span>
               </button>
               <button
                 type="button"
                 onClick={handleCalibrateSection}
-                className="inline-flex items-center gap-1 rounded bg-stone-900 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-stone-800 transition"
+                className="inline-flex items-center gap-1 rounded bg-primary-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-primary-700 transition"
               >
-                <span>✨ Calibrate {section.title || sectionLabel(name)}</span>
+                <span>Calibrate {section.title || sectionLabel(name)}</span>
               </button>
               {showFix && plan.length > 0 ? <FixPlan plan={plan} /> : null}
               {showFix && plan.length === 0 && section.fix ? (
@@ -2170,14 +2200,14 @@ function ReasonCard({
             }
             className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-[10.5px] font-medium text-stone-700 hover:bg-stone-50 transition"
           >
-            <span>📝 Draft Rebuttal Strategy</span>
+            <span>Draft Rebuttal Strategy</span>
           </button>
           <button
             type="button"
             onClick={handleFixReason}
-            className="inline-flex items-center gap-1 rounded bg-stone-900 px-2 py-0.5 text-[10.5px] font-semibold text-white hover:bg-stone-800 transition"
+            className="inline-flex items-center gap-1 rounded bg-primary-600 px-2 py-0.5 text-[10.5px] font-semibold text-white hover:bg-primary-700 transition"
           >
-            <span>⚡ Fix with Calibrator</span>
+            <span>Fix with Calibrator</span>
           </button>
         </div>
       </div>

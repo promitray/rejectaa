@@ -491,6 +491,8 @@ class AnalysisResult(BaseModel):
     # The editor's letter and verdict as written from verified findings only (services.editor_letter): each
     # sentence with the findings it rests on. Empty when the letter came from the main analysis.
     letter_points: list[dict[str, Any]] = Field(default_factory=list)
+    # The decision the verdict and letter were written for. None when the letter came from the main analysis.
+    editor_decision: Literal["send_to_review", "revise_first", "desk_reject"] | None = None
     # Every statement that the paper lacks something, checked against the whole paper (services.absence_audit):
     # {"checked", "present", "partly", "absent", "mode", "items": [{"where", "statement", "verdict", "evidence", ...}]}
     absence_audit: dict[str, Any] | None = None

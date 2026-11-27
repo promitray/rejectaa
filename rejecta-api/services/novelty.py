@@ -896,6 +896,12 @@ _SPLIT = re.compile(
     r"(?i)\b(?:random(?:ly)?|scaffold|stratified|temporal|time[- ]based|chronological|cluster(?:ed|-based)?|"
     r"leave-[\w-]+-out|\d+-fold)\s+(?:[\w-]+\s+){0,2}?(?:split\w*|partition\w*|cross[- ]validation)\b"
     r"|\bsplit\w* (?:[\w-]+ ){0,3}?(?:randomly|by (?:scaffold|time|date|cluster|group)\w*)")
+# a split is only expected of a paper that fits or evaluates on separated data
+_HELD_OUT = re.compile(r"(?i)\b(?:train(?:ing|ed)?[- ](?:and[- ])?(?:set|sets|data|dataset\w*|test|split\w*)|"
+                       r"(?:test|validation|evaluation)[- ](?:set|sets|data|split\w*)|held[- ]out|cross[- ]validation|"
+                       r"(?:are|is|was|were) (?:split|partitioned) into)\b")
+# "hydrogen atoms are omitted for clarity": left out of a drawing, not out of the comparison
+_DISPLAY_ONLY = re.compile(r"(?i)^[^.;]{0,80}?\bfor (?:the sake of )?(?:clarity|brevity|simplicity|readability|visuali[sz]ation)\b")
 _EXCLUDES = re.compile(r"(?i)\b(exclud\w*|omit\w*|discard\w*|left out|not (?:included|considered|evaluated|run)|"
                        r"(?:removed|dropped) from)\b")
 _TASKS = re.compile(r"(?i)\b(regression|classification|ranking|segmentation|detection|generation)\b")
@@ -1118,11 +1124,15 @@ def _design_checks(subsets: list[dict[str, Any]], index: PaperIndex, ctx: Analys
     split = next(((sid, m) for sid in ordered if (m := _SPLIT.search(index.sentences[sid].text))), None)
     if split:
         out.append({"check": "split", "text": f"split: “{split[1].group(0)}”", "ids": [split[0]]})
-    else:
+    elif any(_HELD_OUT.search(s.text) for s in index.sentences.values()):
         out.append({"check": "split", "text": "the paper does not say how the data are split", "ids": []})
-    for sid in [s for s in ordered if _EXCLUDES.search(index.sentences[s].text)][:2]:
+    for sid in [s for s in ordered if _leaves_out(index.sentences[s].text)][:2]:
         out.append({"check": "exclusion", "text": f"excluded: “{_clean(index.sentences[sid].text, 200)}”", "ids": [sid]})
     return out
+
+
+def _leaves_out(sentence: str) -> bool:
+    return any(not _DISPLAY_ONLY.match(sentence[m.end():]) for m in _EXCLUDES.finditer(sentence))
 
 
 def _mix(places: list[dict[str, Any]], index: PaperIndex) -> dict[str, Any] | None:
