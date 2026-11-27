@@ -70,3 +70,31 @@ export const ROLE_LABEL: Record<AuthorRole, string> = {
   corresponding: 'Corresponding author',
   co: 'Co-author',
 }
+
+/** Mirrors rejecta-api/services/scholar.py. */
+export interface ScholarProfile {
+  scholar_id: string
+  name: string
+  affiliation: string | null
+  /** Null means the answer did not carry the figure. It is not zero. */
+  citations: number | null
+  h_index: number | null
+  i10_index: number | null
+  citations_per_year: { year: number; citations: number }[]
+  articles: { title: string; year: number | null; citations: number; publication: string | null; link: string | null }[]
+  articles_listed: number
+  more_articles: boolean
+}
+
+export interface ScholarResponse {
+  scholar_id: string
+  /** False when the server has no key for Google Scholar data. */
+  available: boolean
+  found: boolean
+  profile: ScholarProfile | null
+}
+
+export type ScholarState =
+  | { status: 'loading' }
+  | { status: 'ok'; data: ScholarResponse }
+  | { status: 'error'; message: string }

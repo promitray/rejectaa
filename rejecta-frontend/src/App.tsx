@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react'
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAdmin, RequireAuth } from './auth/guards'
 import Layout from './components/Layout'
 import ToolFrame from './components/ToolFrame'
 import { PageLoader } from './components/Loaders'
 import Account from './pages/Account'
+import Authors from './pages/Authors'
 import Calibrate from './pages/Calibrate'
 import Forge from './pages/Forge'
 import Heatmap from './pages/Heatmap'
@@ -37,19 +38,21 @@ export default function App(): ReactElement {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<Landing />} />
           <Route element={<Layout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/how-it-works" element={<Navigate to="/#how-it-works" replace />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 
             <Route path="/app" element={<RequireAuth><ToolFrame feature="analyse_paper"><Upload /></ToolFrame></RequireAuth>} />
-            <Route path="/processing" element={<RequireAuth><Processing /></RequireAuth>} />
-            <Route path="/results" element={<RequireAuth><Results /></RequireAuth>} />
+            <Route path="/processing" element={<RequireAuth><ToolFrame feature="analyse_paper"><Processing /></ToolFrame></RequireAuth>} />
+            <Route path="/results" element={<RequireAuth><ToolFrame feature="analyse_paper"><Results /></ToolFrame></RequireAuth>} />
             <Route path="/calibrate" element={<RequireAuth><ToolFrame feature="voice_calibrate"><Calibrate /></ToolFrame></RequireAuth>} />
             <Route path="/heatmap" element={<RequireAuth><ToolFrame feature="ai_heatmap"><Heatmap /></ToolFrame></RequireAuth>} />
             <Route path="/forge" element={<RequireAuth><ToolFrame feature="abstract_forge"><Forge /></ToolFrame></RequireAuth>} />
             <Route path="/rebuttal" element={<RequireAuth><ToolFrame feature="rebuttal_writer"><Rebuttal /></ToolFrame></RequireAuth>} />
+            <Route path="/authors" element={<RequireAuth><Authors /></RequireAuth>} />
             <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
 
             <Route path="/admin" element={<RequireAdmin><Suspense fallback={<PageLoader label="Opening the admin console" />}><AdminLayout /></Suspense></RequireAdmin>}>

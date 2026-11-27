@@ -5,6 +5,7 @@ import { forgeAbstract } from '../api'
 import { ToolWait } from '../components/Loaders'
 import type { AbstractForgeResponse, AbstractVariantDetail } from '../types'
 import FormattedMathText from '../components/FormattedMathText'
+import { ToolHeader } from '../components/design'
 
 export default function Forge(): ReactElement {
   const location = useLocation()
@@ -77,17 +78,12 @@ export default function Forge(): ReactElement {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="border-b border-stone-200 pb-6 mb-8">
-        <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
-          Abstract Forge
-        </h1>
-        <p className="text-sm text-stone-600 mt-2 max-w-2xl leading-relaxed">
-          Writes three versions of your abstract: one for search visibility, one for clarity, and one for a broad
-          audience. Each version is checked against your draft.
-        </p>
-      </div>
+    <div className="max-w-wrap mx-auto px-4 py-8">
+      <ToolHeader
+        name="Abstract Forge"
+        headline="Forge an abstract that gets read."
+        summary="Three versions of your abstract from your own draft: for search, for clarity, and for a broad audience."
+      />
 
       {/* Control Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 p-4 rounded-lg bg-stone-50 border border-stone-200">

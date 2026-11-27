@@ -1,0 +1,175 @@
+/*
+ * Motion on the landing page. Everything is declared inside "no-preference", so a visitor who asks their device to
+ * reduce motion gets the finished page: nothing hidden, nothing moving. --d is an element's delay.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* sections and cards rise in when they are scrolled into view */
+  .lp-reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition:
+      opacity 0.7s ease var(--d, 0s),
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+  }
+  .lp-reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* the hero plays once, on arrival */
+  .lp-rise {
+    animation: lp-rise 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both;
+  }
+
+  .lp-float {
+    animation: lp-float 6s ease-in-out var(--d, 0s) infinite;
+  }
+  .lp-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lp-blink 5s ease-in-out infinite;
+  }
+  .lp-pen {
+    transform-box: fill-box;
+    transform-origin: 15% 90%;
+    animation: lp-pen 2.8s ease-in-out infinite;
+  }
+  .lp-glow {
+    animation: lp-glow 11s ease-in-out var(--d, 0s) infinite alternate;
+  }
+
+  /* the pictures wait for their section, then play */
+  .lp-reveal .lp-pop,
+  .lp-reveal .lp-grow-x,
+  .lp-reveal .lp-grow-y,
+  .lp-reveal .lp-slide,
+  .lp-reveal .lp-knob,
+  .lp-reveal .lp-fill,
+  .lp-reveal .lp-line {
+    animation-play-state: paused;
+  }
+  .lp-reveal.is-in .lp-pop,
+  .lp-reveal.is-in .lp-grow-x,
+  .lp-reveal.is-in .lp-grow-y,
+  .lp-reveal.is-in .lp-slide,
+  .lp-reveal.is-in .lp-knob,
+  .lp-reveal.is-in .lp-fill,
+  .lp-reveal.is-in .lp-line {
+    animation-play-state: running;
+  }
+
+  .lp-pop {
+    animation: lp-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0s) backwards;
+  }
+  .lp-grow-x {
+    transform-origin: left center;
+    animation: lp-grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
+  }
+  .lp-grow-y {
+    transform-origin: center bottom;
+    animation: lp-grow-y 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
+  }
+  .lp-slide {
+    animation: lp-rise 0.6s ease var(--d, 0s) backwards;
+  }
+  .lp-knob {
+    animation: lp-knob 2.2s ease-in-out 0.3s backwards;
+  }
+  .lp-fill {
+    transform-origin: left center;
+    animation: lp-grow-x 1.6s ease-in-out 0.3s backwards;
+  }
+  .lp-line {
+    transform-origin: left center;
+    animation: lp-grow-x 1.8s ease-in-out 0.35s backwards;
+  }
+
+  /* cards lift under the pointer */
+  .lp-lift {
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
+  }
+  .lp-lift:hover {
+    transform: translateY(-4px);
+    border-color: #c3a5ff;
+    box-shadow: 0 16px 34px -20px rgba(50, 30, 70, 0.45);
+  }
+
+  details[open] > .lp-answer {
+    animation: lp-rise 0.3s ease both;
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes lp-float {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes lp-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes lp-pen {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(9deg) translateY(1px);
+  }
+}
+@keyframes lp-glow {
+  to {
+    transform: translate(40px, 24px) scale(1.15);
+  }
+}
+@keyframes lp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes lp-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lp-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* the slider handle tries the far end and settles in the middle */
+@keyframes lp-knob {
+  0% {
+    left: 0%;
+  }
+  60% {
+    left: 100%;
+  }
+  100% {
+    left: 50%;
+  }
+}
+
+/* a printed page shows everything */
+@media print {
+  .lp-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

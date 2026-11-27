@@ -8,6 +8,7 @@ import type {
   RebuttalCommentItem,
   ReviewerBlock,
 } from '../types'
+import { ToolHeader } from '../components/design'
 
 // Turn a backend flag ("kind: detail" or "kind (sub): detail") into a readable line.
 const FLAG_LABELS: Record<string, { label: string; serious: boolean }> = {
@@ -148,17 +149,12 @@ export default function Rebuttal(): ReactElement {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="border-b border-stone-200 pb-6 mb-8">
-        <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
-          Rebuttal Writer
-        </h1>
-        <p className="text-sm text-stone-600 mt-2 max-w-3xl">
-          Splits a reviewer report into separate comments and drafts a polite, point-by-point reply letter
-          based on your evidence.
-        </p>
-      </div>
+    <div className="max-w-wrap mx-auto px-4 py-8">
+      <ToolHeader
+        name="Rebuttal Writer"
+        headline="Answer reviewers without losing your cool."
+        summary="Paste the reviewer comments and draft point-by-point responses that are firm and respectful, ready to adapt."
+      />
 
       {/* Main Two-Panel Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

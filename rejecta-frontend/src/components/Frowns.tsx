@@ -61,13 +61,14 @@ export default function Frowns({ mood, size = 120 }: FrownsProps): ReactElement 
       viewBox="0 0 200 200"
       role="img"
       aria-label={`Professor Frowns, ${mood}`}
-      className="text-gray-800"
+      className="text-gray-900"
     >
       <circle
         cx="100"
         cy="86"
         r="58"
-        className="fill-gray-50 stroke-gray-200"
+        className="fill-white"
+        stroke="currentColor"
         strokeWidth="3"
       />
 
@@ -112,7 +113,7 @@ export default function Frowns({ mood, size = 120 }: FrownsProps): ReactElement 
           width="36"
           height="42"
           rx="3"
-          className="fill-gray-50"
+          className="fill-white"
           stroke="currentColor"
           strokeWidth="2"
         />
@@ -127,7 +128,7 @@ export default function Frowns({ mood, size = 120 }: FrownsProps): ReactElement 
           strokeWidth="3.5"
           strokeLinecap="round"
         />
-        <path d="M 164 172 L 172 164 L 168 176 Z" fill="currentColor" />
+        <path d="M 164 172 L 172 164 L 168 176 Z" fill="#ff785a" />
         <path d="M 186 146 L 192 152" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
       </g>
     </svg>

@@ -1,16 +1,8 @@
 import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import Footer from './Footer'
-
-const TOOLS = [
-  { to: '/app', label: 'Desk' },
-  { to: '/calibrate', label: 'Voice Calibrator' },
-  { to: '/heatmap', label: 'Writing Signals' },
-  { to: '/forge', label: 'Abstract Forge' },
-  { to: '/rebuttal', label: 'Rebuttal Writer' },
-]
 
 function UserMenu(): ReactElement {
   const { status, me, logout } = useAuth()
@@ -48,7 +40,7 @@ function UserMenu(): ReactElement {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-sm font-medium text-white"
+        className="grid h-[34px] w-[34px] place-items-center rounded-full bg-plum text-[13px] font-bold text-white"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
@@ -87,34 +79,36 @@ function UserMenu(): ReactElement {
 }
 
 export default function Layout(): ReactElement {
+  const { me, status } = useAuth()
+  const { pathname, hash } = useLocation()
+  const navigationType = useNavigationType()
+
+  // A new page starts at its top, wherever the previous one was scrolled to. Back and #section links are left alone.
+  useEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    // only a change of page, not of its #section
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
+
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
-      <header className="border-b border-gray-200 bg-white print:hidden">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
-            <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
-            Rejecta
+    <div className="flex min-h-screen flex-col bg-paper text-gray-900">
+      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white print:hidden">
+        <div className="mx-auto flex min-h-[60px] max-w-wrap flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
+          <Link to="/" className="flex items-center gap-2 text-plum">
+            <span className="h-[9px] w-[9px] rounded-full bg-coral" aria-hidden="true" />
+            <span className="text-[19px] font-extrabold leading-tight tracking-tight">
+              Rejecta
+              <small className="block text-[9.5px] font-semibold tracking-wide text-gray-500">by ChemLabFlow · Scivalon</small>
+            </span>
           </Link>
-          {/* below lg the tools take their own row and scroll sideways, so every tool stays reachable */}
-          <nav className="order-last flex w-full items-center gap-1 overflow-x-auto lg:order-none lg:ml-auto lg:w-auto">
-            <Link to="/#how-it-works" className="mr-3 hidden text-sm text-gray-600 hover:text-gray-900 md:inline">
-              How it works
-            </Link>
-            {TOOLS.map((tool) => (
-              <NavLink
-                key={tool.to}
-                to={tool.to}
-                className={({ isActive }) =>
-                  `shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                    isActive ? 'bg-primary-100 text-primary-700' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
-                  }`
-                }
-              >
-                {tool.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="ml-auto lg:ml-0">
+          <div className="ml-auto flex items-center gap-3.5">
+            {/* the way back to the upload form and the tool cards */}
+            {status === 'signedIn' && pathname !== '/app' ? (
+              <Link to="/app" className="whitespace-nowrap rounded-[9px] px-[11px] py-2 text-[13.5px] font-semibold text-primary-700 hover:bg-lav-bg">
+                {pathname === '/' ? 'Open Desk →' : '← Desk'}
+              </Link>
+            ) : null}
+            {me?.plan ? <span className="hidden text-xs font-semibold text-gray-500 sm:inline">{me.plan.name} plan</span> : null}
             <UserMenu />
           </div>
         </div>

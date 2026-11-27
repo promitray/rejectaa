@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { deleteDocument, downloadDocument, submitPaper, undoDocument } from '../api'
 import Frowns from '../components/Frowns'
+import ReportShortcuts, { OPEN_PANEL_EVENT } from '../components/ReportShortcuts'
 import { useRejectaStore } from '../store'
 import type {
   CitationResult,
@@ -30,36 +31,42 @@ import type {
 
 const VISIBLE_CITATIONS = 10
 
-const MOOD_COPY: Record<Mood, { label: string; description: string; pill: string }> = {
+const MOOD_COPY: Record<Mood, { label: string; description: string; pill: string; text: string }> = {
   furious: {
     label: 'Furious',
     description: 'Desk rejection certain',
     pill: 'border-red-200 bg-red-50 text-red-700',
+    text: 'text-red-600',
   },
   skeptical: {
     label: 'Skeptical',
     description: 'Desk rejection likely',
     pill: 'border-amber-200 bg-amber-50 text-amber-800',
+    text: 'text-amber-600',
   },
   unimpressed: {
     label: 'Unimpressed',
     description: 'Significant problems',
     pill: 'border-gray-200 bg-gray-100 text-gray-700',
+    text: 'text-gray-600',
   },
   neutral: {
     label: 'Neutral',
     description: 'Uncertain outcome',
     pill: 'border-gray-200 bg-gray-100 text-gray-700',
+    text: 'text-gray-600',
   },
   interested: {
     label: 'Interested',
     description: 'Recommend for review',
     pill: 'border-green-200 bg-green-50 text-green-700',
+    text: 'text-green-600',
   },
   delighted: {
     label: 'Delighted',
     description: 'Strong — accept likely',
     pill: 'border-green-200 bg-green-50 text-green-700',
+    text: 'text-green-600',
   },
 }
 
@@ -87,10 +94,13 @@ const STATUS_BADGE: Record<CitationStatus, string> = {
   unverified: 'bg-gray-100 text-gray-600',
 }
 
-const DECISION_COPY: Record<NonNullable<AnalysisResult['editor_decision']>, string> = {
-  send_to_review: 'Recommend for review',
-  revise_first: 'Revise before review',
-  desk_reject: 'Desk rejection likely',
+/** What the report says should happen to the paper, as it stands. */
+function verdictPill(analysis: AnalysisResult, retracted: boolean): { label: string; tone: string } {
+  if (retracted) return { label: 'Retracted', tone: 'bg-red-50 text-red-700' }
+  if (analysis.editor_decision === 'desk_reject') return { label: 'Likely desk-reject', tone: 'bg-red-50 text-red-700' }
+  if (analysis.editor_decision === 'revise_first') return { label: 'Revise before review', tone: 'bg-amber-50 text-amber-700' }
+  if (analysis.editor_decision === 'send_to_review') return { label: 'Ready for review', tone: 'bg-green-50 text-green-700' }
+  return { label: MOOD_COPY[analysis.mood].description, tone: 'bg-gray-100 text-gray-700' }
 }
 
 // Scores at or above this read as polish suggestions, not warnings.
@@ -149,10 +159,10 @@ function barClass(score: number): string {
 }
 
 function ringStroke(score: number): string {
-  if (score <= 40) return '#ef4444'
-  if (score <= 60) return '#f59e0b'
-  if (score <= 80) return '#22c55e'
-  return '#10b981'
+  if (score <= 40) return '#d8503a'
+  if (score <= 60) return '#c0871b'
+  if (score <= 80) return '#2e9e6e'
+  return '#2e9e6e'
 }
 
 export default function Results(): ReactElement {
@@ -208,29 +218,74 @@ export default function Results(): ReactElement {
   // section name in the report -> section of the working copy, when it was found there
   const copySections = new Map((paperCopy?.sections ?? []).filter((s) => s.mapped).map((s) => [s.name, s.id]))
 
+  const reasonsTitle = published ? 'Reviewer concerns' : 'Rejection reasons'
+  const shortcuts = [
+    { id: 'report-verdict', label: 'Editor’s verdict', show: true },
+    { id: panelId('Section analysis'), label: 'Section analysis', show: true },
+    { id: panelId(reasonsTitle), label: reasonsTitle, show: true },
+    {
+      id: panelId('Score breakdown'),
+      label: 'Scores',
+      show: criteriaEntries.length > 0 || notAssessed.length > 0 || groundingNotes.length > 0,
+    },
+    { id: panelId('Novelty assessment'), label: 'Novelty', show: true },
+    { id: panelId('Citation Autopsy'), label: 'Citations', show: true },
+    { id: panelId('Journal fit'), label: 'Journal fit', show: true },
+    {
+      id: panelId('Consistency check'),
+      label: 'Consistency',
+      show: Boolean(consistencyReport && consistencyReport.status !== 'not_applicable'),
+    },
+    {
+      id: panelId('Disclosures'),
+      label: 'Disclosures',
+      show: Boolean(disclosures && (disclosures.competing_interests || disclosures.funding)),
+    },
+    { id: panelId('Unverified concerns'), label: 'Unverified', show: unverifiedConcerns.length > 0 },
+    { id: panelId('Your editable paper'), label: 'Your paper', show: Boolean(paperCopy || result.document_note) },
+  ].filter((item) => item.show)
+  // the writing tools open with this report's journal and field
+  const openTool = (path: string): void => {
+    navigate(path, { state: { journal: result.journal.target, field: analysis.field ?? undefined } })
+  }
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
-        <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[auto_1fr_auto]">
-          <Frowns mood={analysis.mood} size={80} />
-          <div>
-            <p className="text-xs text-gray-500">Prof. Aldric Frowns · DPhil (Cantab)</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${mood.pill}`}>
-                {mood.label}
-              </span>
-              <span className="text-sm text-gray-700">
-                {retracted
-                  ? 'Retracted — no recommendation'
-                  : analysis.editor_decision
-                    ? DECISION_COPY[analysis.editor_decision]
-                    : mood.description}
-              </span>
-              {typeLabel ? <Chip className="bg-stone-100 text-stone-700">{typeLabel}</Chip> : null}
-            </div>
-            <p className="mt-2 text-sm italic text-gray-500">{analysis.verdict}</p>
-          </div>
+    <div className="mx-auto max-w-5xl px-4 pb-14 pt-8 sm:px-6">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="eyebrow">Desk review</p>
+          <h1 className="mt-1 break-words font-serif text-2xl font-semibold">
+            {lastSubmission?.file.name ?? 'Your manuscript'}
+          </h1>
+          <p className="mt-1.5 text-[12.5px] text-gray-500">
+            Target journal: <b className="text-gray-600">{result.journal.target}</b> · Mode:{' '}
+            {readerMode ? 'Someone else’s paper' : 'My paper'} · {sectionEntries.length} sections ·{' '}
+            {result.meta.references_found} references{typeLabel ? ` · ${typeLabel}` : ''}
+          </p>
+        </div>
+        <button type="button" onClick={() => window.print()} className="btn btn-outline print:hidden">
+          Export report
+        </button>
+      </div>
+
+      <ReportShortcuts items={shortcuts} />
+
+      <section id="report-verdict" className="card scroll-mt-32 overflow-hidden">
+        <div className="p-5 sm:px-6">
+        <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[auto_1fr_auto]">
           <ScoreRing score={analysis.mood_score} />
+          <div className="min-w-0">
+            <p className="font-serif text-[22px]">
+              Editorial mood: <span className={mood.text}>{mood.label.toLowerCase()}</span>
+            </p>
+            <p className="mt-1 text-[13.5px] text-gray-600">{analysis.verdict}</p>
+          </div>
+          <div className="text-center sm:text-right">
+            <span className={`inline-block rounded-full px-3 py-1 text-[11px] font-bold ${verdictPill(analysis, retracted).tone}`}>
+              {verdictPill(analysis, retracted).label}
+            </span>
+            <p className="mt-2 text-[11px] text-gray-500">as submitted</p>
+          </div>
         </div>
         {result.meta.cached || lastSubmission ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
@@ -246,7 +301,7 @@ export default function Results(): ReactElement {
                 type="button"
                 onClick={runAgain}
                 disabled={rerunning}
-                className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 transition disabled:opacity-50"
+                className="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:border-lav disabled:opacity-50 print:hidden"
               >
                 {rerunning ? 'Analysing again…' : '↻ Run again'}
               </button>
@@ -254,73 +309,89 @@ export default function Results(): ReactElement {
           </div>
         ) : null}
         {rerunError ? <p className="mt-2 text-xs text-red-700">{rerunError}</p> : null}
+        </div>
+        <div className="border-t border-gray-200 bg-cream px-5 py-6 sm:px-[30px]">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="eyebrow">The oracle letter — what the editor would write</h2>
+            <span className="shrink-0">
+              <Frowns mood={analysis.mood} size={64} />
+            </span>
+          </div>
+          <p className="mt-2 font-serif text-[15.5px] leading-[1.7] text-gray-800">{analysis.oracle_letter}</p>
+          <p className="mt-4 font-serif italic text-gray-600">— Prof. Aldric Frowns, Editorial Board</p>
+          <LetterBasis points={(analysis.letter_points ?? []).filter((p) => p.kind === 'letter')} />
+        </div>
       </section>
 
       {integrity ? <IntegrityBanner integrity={integrity} /> : null}
 
       {result.revision ? <RevisionPanel revision={result.revision} /> : null}
 
-      {/* Voice Calibrator Quick Action Callout */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 print:hidden">
-        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-900">
-              Voice Calibrator Available
-            </p>
-            <p className="text-xs text-stone-600">
-              Refine your draft sections into the published register of <span className="font-medium text-stone-900">{result.journal.target}</span>.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              navigate('/forge', {
-                state: {
-                  journal: result.journal.target,
-                  field: result.analysis.field ?? undefined,
-                },
-              })
-            }
-            className="shrink-0 rounded-lg border border-purple-300 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-900 hover:bg-purple-100 transition"
-          >
-            Abstract Forge
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigate('/heatmap', {
-                state: {
-                  journal: result.journal.target,
-                  field: result.analysis.field ?? undefined,
-                },
-              })
-            }
-            className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 transition"
-          >
-            Writing Signals
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigate('/calibrate', {
-                state: {
-                  journal: result.journal.target,
-                  field: result.analysis.field ?? undefined,
-                },
-              })
-            }
-            className="shrink-0 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 transition"
-          >
-            Voice Calibrator →
-          </button>
-        </div>
-      </div>
+      <div className="mt-5">
+        <Panel title="Section analysis">
+          <StructurePanel outline={analysis.outline ?? []} notes={analysis.structure_notes ?? []} />
+          {analysis.evidence_ledger ? <LedgerPanel ledger={analysis.evidence_ledger} /> : null}
+          {analysis.absence_audit ? <AbsenceAuditPanel audit={analysis.absence_audit} /> : null}
+          {sectionEntries.length === 0 ? (
+            <p className="text-sm text-gray-500">Section data not available</p>
+          ) : (
+            <div className="space-y-4">
+              {derivedSections ? (
+                <p className="text-xs text-gray-500">
+                  This file has no standard section headings, so the sections below were identified from the content.
+                </p>
+              ) : null}
+              {sectionEntries.map(([name, section]) => (
+                <SectionRow
+                  key={name}
+                  name={name}
+                  section={section}
+                  readerMode={readerMode}
+                  targetJournal={result.journal.target}
+                  field={analysis.field}
+                  copy={paperCopy && copySections.has(name) ? { documentId: paperCopy.id, sectionId: copySections.get(name) as string } : null}
+                />
+              ))}
+            </div>
+          )}
+        </Panel>
 
-      <div className="mt-4">
+        <Panel title={published ? 'Reviewer concerns' : 'Rejection reasons'}>
+          {published ? (
+            <p className="mb-3 text-xs text-gray-500">
+              This paper is already published, so these are points a reviewer could raise, not reasons it would be rejected.
+            </p>
+          ) : null}
+          {analysis.rejection_reasons.length === 0 ? (
+            <p className="text-sm text-gray-500">
+              {unverifiedConcerns.length > 0
+                ? 'No concern could be tied to a passage of your manuscript. The ones raised are listed below as unverified.'
+                : published
+                  ? 'No concrete concerns identified'
+                  : 'No major rejection risks identified'}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {analysis.rejection_reasons.map((item, index) => (
+                <ReasonCard
+                  key={`${item.severity}-${index}`}
+                  item={item}
+                  targetJournal={result.journal.target}
+                  field={analysis.field}
+                  sectionText={item.section ? analysis.sections[item.section]?.tool_text : null}
+                  copy={
+                    paperCopy && item.section && copySections.has(item.section)
+                      ? { documentId: paperCopy.id, sectionId: copySections.get(item.section) as string }
+                      : null
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </Panel>
+
         {criteriaEntries.length > 0 || notAssessed.length > 0 || groundingNotes.length > 0 ? (
-          <Panel title="Score breakdown" badge="pro" icon="≡">
+          <Panel title="Score breakdown">
             {criteriaEntries.length > 0 ? (
               <div className="space-y-3">
                 {criteriaEntries.map(([key, item]) => (
@@ -384,13 +455,15 @@ export default function Results(): ReactElement {
           </Panel>
         ) : null}
 
-        {paperCopy || result.document_note ? (
-          <Panel title="Your editable paper" badge="pro" icon="✎">
-            {paperCopy ? <PaperCopyPanel copy={paperCopy} /> : <p className="text-sm text-amber-800">{result.document_note}</p>}
-          </Panel>
-        ) : null}
+        <Panel title="Novelty assessment">
+          {analysis.novelty ? (
+            <NoveltyDetail novelty={analysis.novelty} />
+          ) : (
+            <p className="text-sm leading-6 text-gray-800">{analysis.novelty_assessment}</p>
+          )}
+        </Panel>
 
-        <Panel title="Reference check" badge="free" icon="⌕">
+        <Panel title="Citation Autopsy">
           <div className="flex flex-wrap gap-2">
             <Chip className="bg-green-50 text-green-700">{result.citations.verified} verified</Chip>
             <Chip className="bg-red-50 text-red-700">{result.citations.ghost} ghost</Chip>
@@ -411,119 +484,7 @@ export default function Results(): ReactElement {
           <CitationTable items={result.citations.items} total={result.citations.total} />
         </Panel>
 
-        <Panel title="Editor's verdict" badge="pro" icon="✎">
-          <div className="rounded-lg bg-gray-50 p-4">
-            <p className="font-serif text-sm leading-relaxed text-gray-800">{analysis.oracle_letter}</p>
-            <p className="mt-4 text-sm text-gray-500">— Prof. Aldric Frowns, Editorial Board</p>
-          </div>
-          <LetterBasis points={(analysis.letter_points ?? []).filter((p) => p.kind === 'letter')} />
-        </Panel>
-
-        <Panel title="Section analysis" badge="pro" icon="▤">
-          <StructurePanel outline={analysis.outline ?? []} notes={analysis.structure_notes ?? []} />
-          {analysis.evidence_ledger ? <LedgerPanel ledger={analysis.evidence_ledger} /> : null}
-          {analysis.absence_audit ? <AbsenceAuditPanel audit={analysis.absence_audit} /> : null}
-          {sectionEntries.length === 0 ? (
-            <p className="text-sm text-gray-500">Section data not available</p>
-          ) : (
-            <div className="space-y-4">
-              {derivedSections ? (
-                <p className="text-xs text-gray-500">
-                  This file has no standard section headings, so the sections below were identified from the content.
-                </p>
-              ) : null}
-              {sectionEntries.map(([name, section]) => (
-                <SectionRow
-                  key={name}
-                  name={name}
-                  section={section}
-                  readerMode={readerMode}
-                  targetJournal={result.journal.target}
-                  field={analysis.field}
-                  copy={paperCopy && copySections.has(name) ? { documentId: paperCopy.id, sectionId: copySections.get(name) as string } : null}
-                />
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={published ? 'Reviewer concerns' : 'Rejection reasons'} badge="pro" icon="!">
-          {published ? (
-            <p className="mb-3 text-xs text-gray-500">
-              This paper is already published, so these are points a reviewer could raise, not reasons it would be rejected.
-            </p>
-          ) : null}
-          {analysis.rejection_reasons.length === 0 ? (
-            <p className="text-sm text-gray-500">
-              {unverifiedConcerns.length > 0
-                ? 'No concern could be tied to a passage of your manuscript. The ones raised are listed below as unverified.'
-                : published
-                  ? 'No concrete concerns identified'
-                  : 'No major rejection risks identified'}
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {analysis.rejection_reasons.map((item, index) => (
-                <ReasonCard
-                  key={`${item.severity}-${index}`}
-                  item={item}
-                  targetJournal={result.journal.target}
-                  field={analysis.field}
-                  sectionText={item.section ? analysis.sections[item.section]?.tool_text : null}
-                  copy={
-                    paperCopy && item.section && copySections.has(item.section)
-                      ? { documentId: paperCopy.id, sectionId: copySections.get(item.section) as string }
-                      : null
-                  }
-                />
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        {consistencyReport && consistencyReport.status !== 'not_applicable' ? (
-          <Panel title="Consistency check" badge="pro" icon="≠">
-            <ConsistencyPanel report={consistencyReport} />
-          </Panel>
-        ) : null}
-
-        {disclosures && (disclosures.competing_interests || disclosures.funding) ? (
-          <Panel title="Disclosures" badge="pro" icon="§">
-            <DisclosuresPanel disclosures={disclosures} />
-          </Panel>
-        ) : null}
-
-        {unverifiedConcerns.length > 0 ? (
-          <Panel title="Unverified concerns" badge="pro" icon="?">
-            <p className="mb-3 text-xs text-gray-500">
-              Raised by the model but not tied to any passage of your manuscript. They are not counted as rejection
-              reasons and do not affect the score. Check each one against your paper before acting on it.
-            </p>
-            <ul className="space-y-2">
-              {unverifiedConcerns.map((item, index) => (
-                <li key={`unverified-${index}`} className="rounded-lg border border-dashed border-gray-300 bg-white p-3">
-                  <p className="text-sm text-gray-800">{item.problem || item.reason}</p>
-                  {item.unverified_reason ? (
-                    <p className="mt-1 text-xs text-amber-800">{item.unverified_reason}</p>
-                  ) : null}
-                  {item.solution || item.fix ? (
-                    <p className="mt-1 text-xs text-gray-500">Suggested: {item.solution || item.fix}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ) : null}
-
-        <Panel title="Novelty assessment" badge="pro" icon="✦">
-          {analysis.novelty ? (
-            <NoveltyDetail novelty={analysis.novelty} />
-          ) : (
-            <p className="text-sm leading-6 text-gray-800">{analysis.novelty_assessment}</p>
-          )}
-        </Panel>
-
-        <Panel title="Journal fit" badge="pro" icon="▣">
+        <Panel title="Journal fit">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-gray-900">
               {result.journal.openalex_name ?? result.journal.target}
@@ -580,60 +541,77 @@ export default function Results(): ReactElement {
           <p className="mt-3 text-sm leading-6 text-gray-800">{analysis.journal_fit}</p>
           <LetterBasis points={(analysis.letter_points ?? []).filter((p) => p.kind === 'journal_fit')} />
         </Panel>
+
+        {consistencyReport && consistencyReport.status !== 'not_applicable' ? (
+          <Panel title="Consistency check">
+            <ConsistencyPanel report={consistencyReport} />
+          </Panel>
+        ) : null}
+
+        {disclosures && (disclosures.competing_interests || disclosures.funding) ? (
+          <Panel title="Disclosures">
+            <DisclosuresPanel disclosures={disclosures} />
+          </Panel>
+        ) : null}
+
+        {unverifiedConcerns.length > 0 ? (
+          <Panel title="Unverified concerns">
+            <p className="mb-3 text-xs text-gray-500">
+              Raised by the model but not tied to any passage of your manuscript. They are not counted as rejection
+              reasons and do not affect the score. Check each one against your paper before acting on it.
+            </p>
+            <ul className="space-y-2">
+              {unverifiedConcerns.map((item, index) => (
+                <li key={`unverified-${index}`} className="rounded-lg border border-dashed border-gray-300 bg-white p-3">
+                  <p className="text-sm text-gray-800">{item.problem || item.reason}</p>
+                  {item.unverified_reason ? (
+                    <p className="mt-1 text-xs text-amber-800">{item.unverified_reason}</p>
+                  ) : null}
+                  {item.solution || item.fix ? (
+                    <p className="mt-1 text-xs text-gray-500">Suggested: {item.solution || item.fix}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null}
+
+        {paperCopy || result.document_note ? (
+          <Panel title="Your editable paper">
+            {paperCopy ? <PaperCopyPanel copy={paperCopy} /> : <p className="text-sm text-amber-800">{result.document_note}</p>}
+          </Panel>
+        ) : null}
       </div>
 
-      <p className="mt-4 text-xs text-gray-500">
-        {result.meta.word_count.toLocaleString()} words · {result.meta.references_found} references ·{' '}
-        {result.meta.sections_found.length} sections {derivedSections ? 'identified' : 'detected'} ·{' '}
-        {(result.meta.processing_ms / 1000).toFixed(1)}s ·{' '}
-        {analysis.provider_used}
-      </p>
+      <section className="card mt-5 flex flex-wrap items-center justify-between gap-4 p-5 print:hidden">
+        <div>
+          <h2 className="text-[15px] font-bold">Fix your draft</h2>
+          <p className="mt-0.5 text-[13px] text-gray-600">Open a writing tool, set for {result.journal.target}.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => openTool('/calibrate')} className="btn btn-plum">
+            Voice Calibrator
+          </button>
+          <button type="button" onClick={() => openTool('/forge')} className="btn btn-outline">
+            Abstract Forge
+          </button>
+          <button type="button" onClick={() => openTool('/heatmap')} className="btn btn-outline">
+            Writing Signals Heatmap
+          </button>
+        </div>
+      </section>
 
-      <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-gray-500">{result.meta.word_count.toLocaleString()} words read</p>
         <button
           type="button"
           onClick={() => {
             reset()
             navigate('/app')
           }}
-          className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white"
+          className="btn btn-outline print:hidden"
         >
           Analyse another paper
-        </button>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-800"
-        >
-          Print or save PDF
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            navigate('/calibrate', {
-              state: {
-                journal: result.journal.target,
-                field: result.analysis.field ?? undefined,
-              },
-            })
-          }
-          className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50 transition"
-        >
-          Fix in Voice Calibrator
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            navigate('/heatmap', {
-              state: {
-                journal: result.journal.target,
-                field: result.analysis.field ?? undefined,
-              },
-            })
-          }
-          className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50 transition"
-        >
-          Writing Signals Heatmap
         </button>
       </div>
     </div>
@@ -649,7 +627,7 @@ function ScoreRing({ score }: { score: number }): ReactElement {
   return (
     <div className="relative mx-auto h-24 w-24">
       <svg viewBox="0 0 80 80" className="h-24 w-24 -rotate-90" aria-hidden="true">
-        <circle cx="40" cy="40" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="6" />
+        <circle cx="40" cy="40" r={radius} fill="none" stroke="#eae5f2" strokeWidth="6" />
         <circle
           cx="40"
           cy="40"
@@ -662,54 +640,54 @@ function ScoreRing({ score }: { score: number }): ReactElement {
           strokeDashoffset={offset}
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center text-2xl font-semibold">
-        {score}
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <b className="font-mono text-[28px] font-extrabold leading-none">{score}</b>
+        <span className="mt-1 font-mono text-[10px] tracking-wider text-gray-500">/ 100</span>
       </div>
     </div>
   )
 }
 
-function Panel({
-  title,
-  badge,
-  icon,
-  children,
-}: {
-  title: string
-  badge: 'free' | 'pro'
-  icon: string
-  children: ReactNode
-}): ReactElement {
+/** "Citation Autopsy" -> "panel-citation-autopsy", so the shortcut bar can jump to a panel. */
+function panelId(title: string): string {
+  return `panel-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }): ReactElement {
   const [open, setOpen] = useState(true)
+  const id = panelId(title)
+
+  useEffect(() => {
+    const openIfAsked = (event: Event): void => {
+      if ((event as CustomEvent<string>).detail === id) setOpen(true)
+    }
+    window.addEventListener(OPEN_PANEL_EVENT, openIfAsked)
+    return () => window.removeEventListener(OPEN_PANEL_EVENT, openIfAsked)
+  }, [id])
 
   return (
-    <section className="mb-2 rounded-xl border border-gray-200 bg-white">
+    <section id={id} className="card mb-4 scroll-mt-32 last:mb-0">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left"
       >
-        <span className="flex items-center gap-2">
-          <span className="text-sm text-gray-500" aria-hidden="true">{icon}</span>
-          <span className="text-sm font-medium">{title}</span>
-          {badge === 'free' ? (
-            <span className="rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-green-700">
-              free
-            </span>
-          ) : (
-            <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-purple-700">
-              pro
-            </span>
-          )}
-        </span>
+        <span className="text-[15px] font-bold">{title}</span>
         <span className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
           ▾
         </span>
       </button>
-      <div className={`grid transition-[grid-template-rows] duration-300 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-        <div className="overflow-hidden">
-          <div className="border-t border-gray-100 px-4 py-3">{children}</div>
+      <div className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows] duration-300 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+        <div className="min-w-0 overflow-hidden">
+          <div
+            className="panel-scroll max-h-[70vh] overflow-y-auto border-t border-gray-100 px-5 py-4 print:max-h-none print:overflow-visible"
+            tabIndex={open ? 0 : -1}
+            role="region"
+            aria-label={title}
+          >
+            {children}
+          </div>
         </div>
       </div>
     </section>

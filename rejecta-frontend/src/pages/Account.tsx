@@ -30,7 +30,7 @@ export default function Account(): ReactElement {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
+    <div className="mx-auto max-w-wrap px-4 py-10">
       <PageHeader
         title="Your account"
         subtitle={

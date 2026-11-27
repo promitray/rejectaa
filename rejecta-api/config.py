@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     # Free key from openalex.org. Without it OpenAlex throttles anonymous search heavily.
     OPENALEX_API_KEY: str = ""
+    # SerpApi key for Google Scholar figures in Author Analysis (paid third party). Empty: the feature is off.
+    SERPAPI_API_KEY: str = ""
     # A dated snapshot, so the model (and its scores) cannot change underneath us. "gpt-4o" moves.
     OPENAI_MODEL: str = "gpt-4o-2024-08-06"
     HF_MODEL_NAME: str = "mistralai/Mistral-7B-Instruct-v0.3"

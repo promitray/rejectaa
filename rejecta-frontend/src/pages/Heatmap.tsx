@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { analyzeHeatmap } from '../api'
 import { ToolWait } from '../components/Loaders'
 import type { HeatmapAnalyzeResponse, ParagraphHeatDetail, SentenceHeatDetail } from '../types'
+import { ToolHeader } from '../components/design'
 
 type MetricKey = 'stylistic_signal' | 'flagged_sentences' | 'avg_length' | 'cadence_burstiness'
 
@@ -141,17 +142,12 @@ export default function Heatmap(): ReactElement {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="border-b border-stone-200 pb-6 mb-8">
-        <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
-          Writing Signals Heatmap
-        </h1>
-        <p className="text-sm text-stone-600 mt-2 max-w-2xl leading-relaxed">
-          Finds formulaic phrasing (stock phrases, inflated verbs, hype words, template sentences, empty conclusions),
-          repeated openings and transitions, and monotonous rhythm. It describes style only: it does not and cannot tell who or what wrote the text.
-        </p>
-      </div>
+    <div className="max-w-wrap mx-auto px-4 py-8">
+      <ToolHeader
+        name="Writing Signals Heatmap"
+        headline="See where your writing reads as formulaic."
+        summary="A map of stock phrases, repeated structures and flat rhythm, so you can revise the flagged passages yourself."
+      />
 
       {/* Control Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 p-4 rounded-lg bg-stone-50 border border-stone-200">

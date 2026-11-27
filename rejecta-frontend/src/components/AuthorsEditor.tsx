@@ -42,12 +42,9 @@ export default function AuthorsEditor({ authors, onChange, states, onRetry, onAn
   return (
     <fieldset className="w-full min-w-0 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
       <legend className="sr-only">Authors</legend>
-      <h2 className="text-base font-semibold text-gray-900">
-        Authors <span className="text-sm font-normal text-gray-500">(optional)</span>
-      </h2>
+      <h2 className="text-base font-semibold text-gray-900">Authors</h2>
       <p className="mt-1 text-xs leading-5 text-gray-500">
-        Add each author&apos;s ORCID to see their papers, citations and journals. Public records only. Looked-up authors
-        are saved, so the next search is instant. This is separate from the paper analysis.
+        Add each author&apos;s ORCID or Google Scholar ID to see their publication record.
       </p>
 
       <div className="mt-3 space-y-3">
@@ -138,7 +135,7 @@ export default function AuthorsEditor({ authors, onChange, states, onRetry, onAn
                       touch(`${author.key}:scholar`)
                       if (scholar && scholar !== author.scholarId) patch(author.key, { scholarId: scholar })
                     }}
-                    placeholder="12-character id or profile link"
+                    placeholder="ID or profile link"
                     autoComplete="off"
                     spellCheck={false}
                     aria-invalid={Boolean(author.scholarId.trim() && !scholar && scholarTouched)}
@@ -259,18 +256,6 @@ function LookupLine({
         {data.profile.name ?? orcid}
       </a>
       {data.profile.institution ? ` · ${data.profile.institution}` : ''}
-      {data.source !== 'live' ? (
-        <span
-          className="ml-2 rounded-full bg-gray-200 px-1.5 py-0.5 text-[10px] text-gray-600"
-          title={
-            data.source === 'stale'
-              ? 'The data sources did not answer, so an older saved record is shown.'
-              : 'Loaded from Rejecta’s saved records, not fetched again.'
-          }
-        >
-          {data.source === 'stale' ? 'older record' : 'saved record'}
-        </span>
-      ) : null}
     </p>
     {typedName.trim() && nameCheck === 'mismatch' ? (
       <p className="rounded-md bg-amber-50 px-2 py-1.5 text-amber-800" role="alert">

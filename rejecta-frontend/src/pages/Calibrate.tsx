@@ -8,6 +8,7 @@ import { useRejectaStore } from '../store'
 import { MAX_FOCUS_CHARS, buildSectionFocus } from '../focus'
 import type { ApplyResult, DocumentProposal, FixStep, VoiceCalibrateResponse } from '../types'
 import FormattedMathText from '../components/FormattedMathText'
+import { ToolHeader } from '../components/design'
 
 // The API accepts a focus note of up to MAX_FOCUS_CHARS characters (a section's issues and how to fix each).
 
@@ -169,17 +170,12 @@ export default function Calibrate(): ReactElement {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="border-b border-stone-200 pb-6 mb-8">
-        <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
-          Voice Calibrator
-        </h1>
-        <p className="text-sm text-stone-600 mt-2 max-w-2xl">
-          Rewrites your draft in the style of your target journal.
-          Formulas, citations and statistics are protected, and checked after the rewrite.
-        </p>
-      </div>
+    <div className="max-w-wrap mx-auto px-4 py-8">
+      <ToolHeader
+        name="Voice Calibrator"
+        headline="Match the journal’s voice."
+        summary="Rewrite a draft section in the style of your target journal, without touching the science."
+      />
 
       {/* Control Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 p-4 rounded-lg bg-stone-50 border border-stone-200">
