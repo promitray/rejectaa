@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import Footer from './Footer'
 
@@ -27,7 +27,7 @@ function UserMenu(): ReactElement {
         <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900">
           Sign in
         </Link>
-        <Link to="/signup" className="rounded-lg bg-black px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-800">
+        <Link to="/signup" className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
           Sign up
         </Link>
       </div>
@@ -40,7 +40,7 @@ function UserMenu(): ReactElement {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-sm font-medium text-white"
+        className="grid h-[34px] w-[34px] place-items-center rounded-full bg-plum text-[13px] font-bold text-white"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
@@ -79,38 +79,41 @@ function UserMenu(): ReactElement {
 }
 
 export default function Layout(): ReactElement {
+  const { me, status } = useAuth()
+  const { pathname, hash } = useLocation()
+  const navigationType = useNavigationType()
+
+  // A new page starts at its top, wherever the previous one was scrolled to. Back and #section links are left alone.
+  useEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    // only a change of page, not of its #section
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
+
   return (
-    <div className="min-h-screen bg-white text-gray-900">
-      <header className="border-b border-gray-200 print:hidden">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
-            <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />
-            Rejecta
+    <div className="flex min-h-screen flex-col bg-paper text-gray-900">
+      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white print:hidden">
+        <div className="mx-auto flex min-h-[60px] max-w-wrap flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
+          <Link to="/" className="flex items-center gap-2 text-plum">
+            <span className="h-[9px] w-[9px] rounded-full bg-coral" aria-hidden="true" />
+            <span className="text-[19px] font-extrabold leading-tight tracking-tight">
+              Rejecta
+              <small className="block text-[9.5px] font-semibold tracking-wide text-gray-500">by ChemLabFlow · Scivalon</small>
+            </span>
           </Link>
-          <nav className="flex flex-wrap items-center justify-end gap-4">
-            <Link to="/#how-it-works" className="hidden text-sm text-gray-600 hover:text-gray-900 md:inline">
-              How it works
-            </Link>
-            <Link to="/app" className="text-sm text-gray-600 hover:text-gray-900">
-              Desk
-            </Link>
-            <Link to="/calibrate" className="hidden text-sm font-medium text-stone-700 hover:text-stone-900 sm:inline">
-              Voice Calibrator
-            </Link>
-            <Link to="/heatmap" className="hidden text-sm font-medium text-stone-700 hover:text-stone-900 sm:inline">
-              AI Signal Heatmap
-            </Link>
-            <Link to="/forge" className="hidden text-sm font-medium text-stone-700 hover:text-stone-900 lg:inline">
-              Abstract Forge
-            </Link>
-            <Link to="/rebuttal" className="hidden text-sm font-medium text-stone-900 hover:text-stone-700 lg:inline">
-              Rebuttal Writer
-            </Link>
+          <div className="ml-auto flex items-center gap-3.5">
+            {/* the way back to the upload form and the tool cards */}
+            {status === 'signedIn' && pathname !== '/app' ? (
+              <Link to="/app" className="whitespace-nowrap rounded-[9px] px-[11px] py-2 text-[13.5px] font-semibold text-primary-700 hover:bg-lav-bg">
+                {pathname === '/' ? 'Open Desk →' : '← Desk'}
+              </Link>
+            ) : null}
+            {me?.plan ? <span className="hidden text-xs font-semibold text-gray-500 sm:inline">{me.plan.name} plan</span> : null}
             <UserMenu />
-          </nav>
+          </div>
         </div>
       </header>
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

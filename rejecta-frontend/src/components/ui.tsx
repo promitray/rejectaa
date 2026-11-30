@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-black text-white hover:bg-gray-800',
+  primary: 'bg-primary-600 text-white hover:bg-primary-700',
   secondary: 'border border-gray-300 bg-white text-gray-800 hover:border-gray-500',
   danger: 'border border-red-200 bg-white text-red-700 hover:border-red-400 hover:bg-red-50',
   ghost: 'text-gray-600 hover:text-gray-900',
@@ -69,7 +69,7 @@ export function Field({
   )
 }
 
-const INPUT = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900 disabled:bg-gray-50'
+const INPUT = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-600 disabled:bg-gray-50'
 
 export function Input({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>): ReactElement {
   return <input className={`${INPUT} ${className}`} {...rest} />
@@ -143,7 +143,7 @@ export function Badge({
     green: 'bg-green-50 text-green-700 ring-1 ring-green-200',
     red: 'bg-red-50 text-red-700 ring-1 ring-red-200',
     amber: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-    black: 'bg-gray-900 text-white',
+    black: 'bg-primary-600 text-white',
   }
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
 }
@@ -167,7 +167,7 @@ export function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? 'bg-gray-900' : 'bg-gray-300'}`}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? 'bg-primary-600' : 'bg-gray-300'}`}
     >
       <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
     </button>
@@ -224,7 +224,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-gray-900">{title}</h1>
+        <h1 className="font-serif text-2xl font-semibold tracking-tight text-gray-900">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-gray-600">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -248,9 +248,9 @@ export function UsageBar({ used, limit }: { used: number; limit: number | null }
     return <span className="text-xs text-gray-500">{used} used · unlimited</span>
   }
   const pct = limit === 0 ? 100 : Math.min(100, Math.round((used / limit) * 100))
-  const color = pct >= 100 ? 'bg-red-600' : pct >= 80 ? 'bg-amber-500' : 'bg-gray-900'
+  const color = pct >= 100 ? 'bg-red-600' : pct >= 80 ? 'bg-amber-500' : 'bg-primary-600'
   return (
-    <div className="min-w-[120px]">
+    <div className="min-w-[4.5rem] sm:min-w-[120px]">
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
         <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
@@ -330,7 +330,7 @@ export function Pagination({
               value={pageSize}
               disabled={busy}
               onChange={(e) => onPageSize(Number(e.target.value))}
-              className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm outline-none focus:border-gray-900"
+              className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm outline-none focus:border-primary-600"
             >
               {pageSizes.map((size) => (
                 <option key={size} value={size}>{size}</option>
@@ -351,7 +351,7 @@ export function Pagination({
                   aria-current={item === page ? 'page' : undefined}
                   aria-label={`Page ${item}`}
                   onClick={() => go(item)}
-                  className={`${PAGE_BUTTON} ${item === page ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'}`}
+                  className={`${PAGE_BUTTON} ${item === page ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'}`}
                 >
                   {item}
                 </button>

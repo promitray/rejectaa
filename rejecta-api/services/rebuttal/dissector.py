@@ -26,7 +26,8 @@ class CommentDissector:
     _REVIEWER_HEADER_RE = re.compile(
         r"(?:^|\n)\s*(?:[-=*#]{2,}\s*)?"
         r"(?:\[?\b(?:Reviewer|Referee)\s*#?\s*([0-9A-Za-z]+)\b|"
-        r"\b(?:Editor|Associate Editor|Guest Editor)\b|"
+        r"\b(?:Editor|Associate Editor|Guest Editor)\b"
+        r"(?:(?:\s*/\s*(?:Reviewer|Referee))?(?:[ \t]+(?:comments?|critique|report))?[ \t]*:)?|"
         r"\bR([0-9]+)\s*[:\-])",
         re.IGNORECASE,
     )

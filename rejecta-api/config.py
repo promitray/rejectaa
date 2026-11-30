@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     # Free key from openalex.org. Without it OpenAlex throttles anonymous search heavily.
     OPENALEX_API_KEY: str = ""
+    # SerpApi key for Google Scholar figures in Author Analysis (paid third party). Empty: the feature is off.
+    SERPAPI_API_KEY: str = ""
     # A dated snapshot, so the model (and its scores) cannot change underneath us. "gpt-4o" moves.
     OPENAI_MODEL: str = "gpt-4o-2024-08-06"
     HF_MODEL_NAME: str = "mistralai/Mistral-7B-Instruct-v0.3"
@@ -58,6 +60,39 @@ class Settings(BaseSettings):
     # every paper whole. Lower it only if the model's per-minute token limit is too small; a cut paper is
     # judged on what was cut out.
     ANALYSIS_BODY_BUDGET_CHARS: int = 200_000
+
+    # Evidence ledger (services.evidence_ledger): the paper's claims, a rubric of checks per field, and one
+    # investigation per section with retrieved passages. Off: the older one-call-per-batch section review.
+    EVIDENCE_LEDGER_ENABLED: bool = True
+    # The editor's verdict, letter and journal fit written last, from verified findings only (services.editor_letter).
+    EDITOR_LETTER_FROM_FINDINGS: bool = True
+    # Every statement that the paper lacks something is checked against the whole paper (services.absence_audit).
+    ABSENCE_AUDIT_ENABLED: bool = True
+    # The novelty assessment written under the reviewer's rules from the claim ledger (services.novelty).
+    NOVELTY_FROM_CLAIMS: bool = True
+    # Literature knowledge base (services/literature): related papers and journal profiles by vector search, for
+    # novelty and journal fit. Off until it is integrated into the pipeline.
+    LITERATURE_KB_ENABLED: bool = False
+    # PDF reading: tables kept as rows and columns, text inside figures left out (services.pdf_layout).
+    PDF_LAYOUT_TABLES: bool = True
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    # Where the paper index (chunks and their embeddings) and the cache of model answers are kept.
+    # RAG_DATABASE_URL: a Postgres (postgresql://user:password@localhost:5432/rejecta_local; local for development
+    # and testing). It is never DATABASE_URL. Empty: files under RAG_CACHE_DIR.
+    # A Supabase address is refused unless RAG_ALLOW_SUPABASE is true (deployed server only), and even then it must
+    # be a different Supabase project from the app database.
+    # RAG_STORE: "auto" (Postgres when RAG_DATABASE_URL is set, else files), "files", or "off" (memory only).
+    RAG_DATABASE_URL: str = ""
+    RAG_CACHE_DIR: str = ".cache/rag"
+    RAG_STORE: str = "auto"
+    RAG_ALLOW_SUPABASE: bool = False
+    # Postgres store only: embeddings and paper chunks (which hold paper text) are deleted after this many days.
+    # 0 keeps them. Model answers expire after LLM_RESPONSE_CACHE_DAYS.
+    RAG_RETENTION_DAYS: int = 30
+    # The same request to the model (temperature 0, same prompt, same model) gets the stored answer, so the same
+    # paper always gives the same report, across restarts too. Stores model answers, which quote the paper.
+    LLM_RESPONSE_CACHE: bool = True
+    LLM_RESPONSE_CACHE_DAYS: int = 30
 
     # Database (Supabase Postgres, schema "app").
     # DATABASE_URL: runtime connection as the least-privilege role rejecta_api.

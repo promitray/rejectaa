@@ -194,8 +194,8 @@ class RebuttalEngine:
             partial_count = r_cats.get("partial_agree_bounded", 0)
 
             summary = (
-                f"{len(r_comments)} total points: "
-                f"{agree_count} revisions agreed, {clarify_count} clarified, "
+                f"{len(r_comments)} total point{'' if len(r_comments) == 1 else 's'}: "
+                f"{agree_count} revision{'' if agree_count == 1 else 's'} agreed, {clarify_count} clarified, "
                 f"{partial_count} bounded, {contest_count} contested with evidence."
             )
 

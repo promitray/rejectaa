@@ -292,3 +292,12 @@ def test_sample_4_resource_constraint_bounded_proposal():
     classification = PostureClassifier.classify(r2c3_text)
     assert classification.category == "partial_agree_bounded"
     assert "Bounded Agreement" in classification.diplomatic_posture_label
+
+
+def test_an_editor_heading_with_a_label_is_not_part_of_the_comment() -> None:
+    from services.rebuttal.dissector import CommentDissector
+
+    for heading in ("Editor / Reviewer comment:", "Editor / Reviewer Critique:", "Editor comments:"):
+        items = CommentDissector.dissect(f"{heading}\nThe paper does not compare the catalyst with earlier ones.")
+        assert [i.raw_text for i in items] == ["The paper does not compare the catalyst with earlier ones."], heading
+        assert items[0].reviewer_id == "Editor"

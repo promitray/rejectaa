@@ -102,7 +102,7 @@ export default function Processing(): ReactElement {
             reset()
             navigate('/app')
           }}
-          className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white"
+          className="mt-6 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white"
         >
           Try again
         </button>
@@ -117,7 +117,7 @@ export default function Processing(): ReactElement {
       <p className="mt-1 text-sm text-gray-500">{copy.subtitle}</p>
 
       <div className="mt-6 h-0.5 w-full max-w-xs overflow-hidden rounded-full bg-gray-200">
-        <div className={complete ? 'progress-fill progress-fill-done h-full bg-black' : 'progress-fill h-full bg-black'} />
+        <div className={complete ? 'progress-fill progress-fill-done h-full bg-brand' : 'progress-fill h-full bg-brand'} />
       </div>
 
       <ol className="mt-5 w-full max-w-xs space-y-2 text-left">
@@ -160,7 +160,7 @@ function StepIcon({ state }: { state: StepState }): ReactElement {
   }
 
   if (state === 'active') {
-    return <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-black" aria-hidden="true" />
+    return <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-primary-600" aria-hidden="true" />
   }
 
   return <span className="h-2.5 w-2.5 rounded-full border border-gray-300" aria-hidden="true" />

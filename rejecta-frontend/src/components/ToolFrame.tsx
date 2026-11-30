@@ -1,12 +1,12 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import type { FeatureKey, FeatureUsage } from '../auth/types'
+import { featureName, type FeatureKey, type FeatureUsage } from '../auth/types'
 
 function summary(f: FeatureUsage): { text: string; tone: 'normal' | 'low' | 'out' } {
   if (!f.enabled) {
     return {
-      text: f.reason === 'feature_disabled' ? `${f.name} is temporarily unavailable.` : `${f.name} is not included in your plan.`,
+      text: f.reason === 'feature_disabled' ? `${featureName(f)} is temporarily unavailable.` : `${featureName(f)} is not included in your plan.`,
       tone: 'out',
     }
   }
@@ -30,20 +30,20 @@ export default function ToolFrame({ feature, children }: { feature: FeatureKey; 
   const usage = me?.features.find((f) => f.key === feature)
   const info = usage ? summary(usage) : null
   const tones = {
-    normal: 'border-gray-200 bg-gray-50 text-gray-600',
+    normal: 'border-gray-200 bg-white text-gray-500',
     low: 'border-amber-200 bg-amber-50 text-amber-900',
     out: 'border-red-200 bg-red-50 text-red-800',
   }
   return (
     <>
-      {info ? (
+      {info && usage ? (
         <div className={`border-b ${tones[info.tone]} print:hidden`}>
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-xs">
+          <div className="mx-auto flex min-h-[34px] max-w-wrap items-center justify-between gap-3 px-4 py-1.5 text-xs sm:px-6">
             <span>
-              <span className="font-medium">{usage?.name}</span> · {info.text}
+              {featureName(usage)} · <b className="text-gray-600">{info.text}</b>
             </span>
             <Link to="/account" className="shrink-0 underline-offset-2 hover:underline">
-              {me?.plan?.name ?? ''} plan
+              Research preview
             </Link>
           </div>
         </div>

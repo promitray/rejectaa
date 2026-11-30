@@ -1,6 +1,7 @@
 import type { FormEvent, ReactElement } from 'react'
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { featureName } from '../auth/types'
 import { apiJson } from '../auth/client'
 import { Alert, Badge, Button, Card, Field, Modal, PasswordInput, PageHeader, UsageBar, formatDate } from '../components/ui'
 
@@ -29,7 +30,7 @@ export default function Account(): ReactElement {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-wrap px-4 py-10">
       <PageHeader
         title="Your account"
         subtitle={
@@ -41,9 +42,10 @@ export default function Account(): ReactElement {
       />
 
       <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
-        <Card>
+        <Card className="min-w-0">
           <h2 className="text-sm font-semibold text-gray-900">Usage</h2>
           <p className="mt-1 text-xs text-gray-500">Daily limits reset at midnight UTC; monthly limits on the 1st.</p>
+          <div className="overflow-x-auto">
           <table className="mt-4 w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-gray-500">
@@ -56,7 +58,7 @@ export default function Account(): ReactElement {
               {me.features.map((f) => (
                 <tr key={f.key}>
                   <td className="py-3 pr-3">
-                    <p className="font-medium text-gray-900">{f.name}</p>
+                    <p className="font-medium text-gray-900">{featureName(f)}</p>
                     {!f.enabled ? (
                       <p className="text-xs text-gray-500">{f.reason === 'feature_disabled' ? 'Temporarily unavailable' : 'Not in your plan'}</p>
                     ) : null}
@@ -67,6 +69,7 @@ export default function Account(): ReactElement {
               ))}
             </tbody>
           </table>
+          </div>
         </Card>
 
         <div className="flex flex-col gap-6">

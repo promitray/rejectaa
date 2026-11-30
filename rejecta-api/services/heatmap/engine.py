@@ -334,7 +334,7 @@ class HeatmapEngine:
 
         # Qualitative burstiness tag
         if burstiness_cv >= 0.35:
-            burstiness_label = "Dynamic Human Cadence (High Length Variance)"
+            burstiness_label = "Varied rhythm (high length variance)"
         elif burstiness_cv >= 0.22:
             burstiness_label = "Moderate Cadence Variation"
         else:

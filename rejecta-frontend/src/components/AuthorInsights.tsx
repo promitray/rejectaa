@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { aggregate, shortVenueName } from '../authors/aggregate'
 import type { Aggregate } from '../authors/aggregate'
-import { normaliseOrcid, orcidUrl } from '../authors/ids'
+import { normaliseOrcid, normaliseScholarId, orcidUrl, scholarUrl } from '../authors/ids'
 import { compareNames } from '../authors/nameMatch'
 import type { AuthorEntry, AuthorProfile, LookupState } from '../authors/types'
 import { ROLE_LABEL } from '../authors/types'
@@ -17,12 +17,13 @@ interface Loaded {
   key: string
   label: string
   typedName: string
+  scholarId: string | null
   role: AuthorEntry['role']
   profile: AuthorProfile
 }
 
 const COMBINED = 'combined'
-const SLICE_COLORS = ['#111827', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#9ca3af']
+const SLICE_COLORS = ['#551eaa', '#ff785a', '#321e46', '#c0871b', '#c3a5ff', '#a49cb8']
 const nf = new Intl.NumberFormat('en')
 
 export default function AuthorInsights({ authors, states }: Props): ReactElement {
@@ -39,6 +40,7 @@ export default function AuthorInsights({ authors, states }: Props): ReactElement
         // The ORCID owner's name, so tabs and header never disagree with the data shown.
         label: state.data.profile.name || author.name.trim() || `Author ${index + 1}`,
         typedName: author.name.trim(),
+        scholarId: normaliseScholarId(author.scholarId),
         role: author.role,
         profile: state.data.profile,
       })
@@ -97,16 +99,14 @@ export default function AuthorInsights({ authors, states }: Props): ReactElement
           {current ? <ProfileHeader row={current} /> : <CombinedHeader count={loaded.length} />}
 
           {current && !current.profile.has_publications ? (
-            <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-              OpenAlex has no publications for this ORCID yet, so there is nothing to chart.
-            </p>
+            <NoPublications scholarId={current.scholarId} />
           ) : (
             <>
               <Tiles isCombined={isCombined} profiles={profiles} agg={agg} />
               <Charts agg={agg} />
+              <Footnote profiles={profiles} />
             </>
           )}
-          <Footnote profiles={profiles} />
         </>
       )}
     </section>
@@ -123,6 +123,24 @@ function EmptyState({ pending }: { pending: boolean }): ReactElement {
   )
 }
 
+function NoPublications({ scholarId }: { scholarId: string | null }): ReactElement {
+  return (
+    <div className="mt-4 rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
+      <p>No publications found for this author yet.</p>
+      {scholarId ? (
+        <a
+          href={scholarUrl(scholarId)}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="mt-2 inline-block font-semibold text-primary-700 hover:underline"
+        >
+          View their Google Scholar profile ↗
+        </a>
+      ) : null}
+    </div>
+  )
+}
+
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }): ReactElement {
   return (
     <button
@@ -131,7 +149,7 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
       aria-selected={active}
       onClick={onClick}
       className={`max-w-[10rem] truncate rounded-full px-3 py-1 text-xs ${
-        active ? 'bg-black text-white' : 'border border-gray-300 bg-white text-gray-600 hover:border-gray-500'
+        active ? 'bg-primary-600 text-white' : 'border border-gray-300 bg-white text-gray-600 hover:border-gray-500'
       }`}
     >
       {children}
@@ -240,7 +258,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis allowDecimals={false} width={40} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip cursor={{ fill: '#f3f4f6' }} contentStyle={tooltipStyle} formatter={(v: number) => [v, 'Papers']} />
-                <Bar dataKey="papers" fill="#111827" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="papers" fill="#551eaa" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -257,7 +275,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis allowDecimals={false} width={40} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <Tooltip cursor={{ fill: '#f3f4f6' }} contentStyle={tooltipStyle} formatter={(v: number) => [nf.format(v), 'Citations']} />
-                <Bar dataKey="citations" fill="#2563eb" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="citations" fill="#ff785a" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -304,7 +322,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
 
       <ChartBlock
         title="Top journals"
-        note="Impact is OpenAlex’s 2-year mean citedness, close to the Impact Factor but not the JCR number."
+        note="Impact is an estimate, not the official Impact Factor."
       >
         {agg.journals.length ? (
           <ul className="space-y-2">
@@ -318,7 +336,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                     {journal.works} {journal.works === 1 ? 'paper' : 'papers'}
                     <span
                       className="ml-2 rounded-full bg-gray-100 px-1.5 py-0.5 text-gray-700"
-                      title="OpenAlex 2-year mean citedness"
+                      title="Average recent citations per paper"
                     >
                       {journal.impact === null ? 'impact n/a' : `impact ${journal.impact.toFixed(2)}`}
                     </span>
@@ -326,7 +344,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-gray-100">
                   <div
-                    className="h-1.5 rounded-full bg-gray-900"
+                    className="h-1.5 rounded-full bg-primary-600"
                     style={{ width: `${Math.max(4, (journal.works / topJournalWorks) * 100)}%` }}
                   />
                 </div>
@@ -361,9 +379,8 @@ function Footnote({ profiles }: { profiles: AuthorProfile[] }): ReactElement {
         </div>
       ) : null}
       <p className="text-[11px] leading-4 text-gray-500">
-        Sources: ORCID and OpenAlex (public records). Totals come from the author record; charts use the papers OpenAlex
-        lists for them, so numbers can differ slightly from Google Scholar.
-        {truncated ? ' Very long publication lists are charted from the first 1,000 papers.' : ''}
+        From public records. Numbers may differ from Google Scholar.
+        {truncated ? ' Charts show the first 1,000 papers.' : ''}
       </p>
     </div>
   )

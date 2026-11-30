@@ -8,6 +8,7 @@ from auth import limits
 from auth.dependencies import CurrentUser, get_current_user
 from auth.errors import ApiError, too_many_requests
 from services.authors import AuthorLookupError, AuthorProfileResponse, get_author_profile, normalise_orcid
+from services.scholar import SCHOLAR_ID_RE, ScholarError, ScholarResponse, get_scholar_profile
 
 logger = logging.getLogger("rejecta.authors")
 
@@ -40,8 +41,37 @@ async def author_profile(
         raise ApiError(
             502,
             "author_source_unavailable",
-            "ORCID or OpenAlex did not answer. Try again in a moment.",
+            "This author could not be loaded right now. Please try again in a moment.",
         ) from exc
 
     response.headers["Cache-Control"] = "private, max-age=300"
+    return result
+
+
+@router.get("/scholar", response_model=ScholarResponse)
+async def scholar_profile(
+    response: Response,
+    scholar_id: str = Query(..., min_length=1, max_length=40, description="Google Scholar user id"),
+    current: CurrentUser = Depends(get_current_user),
+) -> ScholarResponse:
+    """Google Scholar figures for one author, through SerpApi. Signed-in users only; not metered against a plan."""
+    wait = limits.authors_per_user.hit(str(current.id))
+    if wait:
+        raise too_many_requests(wait, "Too many author lookups. Try again in a minute.")
+
+    if not SCHOLAR_ID_RE.match(scholar_id):
+        raise ApiError(400, "invalid_scholar_id", "That is not a valid Google Scholar ID.")
+
+    try:
+        result = await get_scholar_profile(scholar_id)
+    except ScholarError as exc:
+        logger.warning("scholar lookup failed id=%s: %s", scholar_id, exc)
+        raise ApiError(
+            502,
+            "scholar_unavailable",
+            "Google Scholar data could not be loaded right now. Please try again in a moment.",
+        ) from None
+
+    # "Not available" changes as soon as the key is set, so the browser must not remember it.
+    response.headers["Cache-Control"] = "private, max-age=300" if result.available else "no-store"
     return result

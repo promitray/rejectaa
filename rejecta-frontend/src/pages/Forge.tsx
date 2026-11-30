@@ -5,6 +5,7 @@ import { forgeAbstract } from '../api'
 import { ToolWait } from '../components/Loaders'
 import type { AbstractForgeResponse, AbstractVariantDetail } from '../types'
 import FormattedMathText from '../components/FormattedMathText'
+import { ToolHeader } from '../components/design'
 
 export default function Forge(): ReactElement {
   const location = useLocation()
@@ -77,24 +78,12 @@ export default function Forge(): ReactElement {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="border-b border-stone-200 pb-6 mb-8">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded bg-stone-900 text-stone-100">
-            Multi-Target Synthesis
-          </span>
-          <span className="text-xs text-stone-500">v1.0 Architectural Forge</span>
-        </div>
-        <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">
-          Abstract Forge
-        </h1>
-        <p className="text-sm text-stone-600 mt-2 max-w-2xl leading-relaxed">
-          Synthesizes three distinct architectural variants from your draft:
-          Discoverability (SEO-optimized for PubMed/Google Scholar), Clarity (direct empirical for specialist reviewers),
-          and High-Impact Narrative (broad paradigm shift for Nature/Science editors). All scientific invariants are cryptographically protected.
-        </p>
-      </div>
+    <div className="max-w-wrap mx-auto px-4 py-8">
+      <ToolHeader
+        name="Abstract Forge"
+        headline="Forge an abstract that gets read."
+        summary="Three versions of your abstract from your own draft: for search, for clarity, and for a broad audience."
+      />
 
       {/* Control Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 p-4 rounded-lg bg-stone-50 border border-stone-200">
@@ -107,7 +96,7 @@ export default function Forge(): ReactElement {
             value={journal}
             onChange={(e) => setJournal(e.target.value)}
             placeholder="e.g. Polymer Chemistry"
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
           />
         </div>
 
@@ -120,7 +109,7 @@ export default function Forge(): ReactElement {
             value={field}
             onChange={(e) => setField(e.target.value)}
             placeholder="e.g. Polymer chemistry"
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
           />
         </div>
 
@@ -135,7 +124,7 @@ export default function Forge(): ReactElement {
             value={maxWords}
             onChange={(e) => setMaxWords(e.target.value)}
             placeholder="e.g. 150"
-            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-stone-900"
+            className="w-full text-sm px-3 py-2 border border-stone-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-600"
           />
         </div>
 
@@ -144,9 +133,9 @@ export default function Forge(): ReactElement {
             type="button"
             disabled={loading}
             onClick={handleForge}
-            className="w-full py-2.5 px-4 rounded bg-stone-900 text-white text-xs font-semibold tracking-wider uppercase hover:bg-stone-800 disabled:opacity-50 transition"
+            className="w-full py-2.5 px-4 rounded bg-primary-600 text-white text-xs font-semibold tracking-wider uppercase hover:bg-primary-700 disabled:opacity-50 transition"
           >
-            {loading ? 'Synthesizing 3 Architectures...' : 'Forge 3 Abstract Variants'}
+            {loading ? 'Writing 3 versions...' : 'Write 3 abstract versions'}
           </button>
         </div>
       </div>
@@ -166,7 +155,7 @@ export default function Forge(): ReactElement {
             value={abstractDraft}
             onChange={(e) => setAbstractDraft(e.target.value)}
             rows={4}
-            className="w-full p-2.5 font-sans text-xs text-stone-800 border border-stone-300 rounded bg-stone-50/50 resize-y focus:outline-none focus:ring-1 focus:ring-stone-900 leading-relaxed"
+            className="w-full p-2.5 font-sans text-xs text-stone-800 border border-stone-300 rounded bg-stone-50/50 resize-y focus:outline-none focus:ring-1 focus:ring-primary-600 leading-relaxed"
             placeholder="Paste your current draft abstract here..."
           />
         </div>
@@ -182,7 +171,7 @@ export default function Forge(): ReactElement {
             value={methodology}
             onChange={(e) => setMethodology(e.target.value)}
             rows={4}
-            className="w-full p-2.5 font-sans text-xs text-stone-800 border border-stone-300 rounded bg-stone-50/50 resize-y focus:outline-none focus:ring-1 focus:ring-stone-900 leading-relaxed"
+            className="w-full p-2.5 font-sans text-xs text-stone-800 border border-stone-300 rounded bg-stone-50/50 resize-y focus:outline-none focus:ring-1 focus:ring-primary-600 leading-relaxed"
             placeholder="Key datasets, hardware setups, or boundary conditions..."
           />
         </div>
@@ -203,24 +192,24 @@ export default function Forge(): ReactElement {
       >
       {/* Comparative Summary Strip */}
       {result && (
-        <div className="mb-8 p-4 rounded-lg bg-stone-900 text-stone-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="mb-8 p-4 rounded-lg bg-primary-50 border border-primary-200 text-stone-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest bg-stone-700 px-2 py-0.5 rounded text-stone-200">
-                Architectural Breakdown
+              <span className="text-[10px] font-bold uppercase tracking-widest bg-primary-100 px-2 py-0.5 rounded text-primary-800">
+                Comparison
               </span>
-              <span className="text-xs text-stone-200 font-mono">
+              <span className="text-xs text-stone-700 font-mono">
                 {result.invariant_telemetry?.summary_label ??
                   (result.invariants_preserved_count > 0
-                    ? `✓ ${result.invariants_preserved_count} Protected Spans Verified`
-                    : '• General Text Draft (0 Invariants Detected)')}
+                    ? `✓ ${result.invariants_preserved_count} protected items verified`
+                    : '• No protected items found')}
               </span>
             </div>
-            <p className="text-xs text-stone-300 leading-relaxed max-w-3xl">
+            <p className="text-xs text-stone-600 leading-relaxed max-w-3xl">
               {result.comparative_summary}
             </p>
             {result.fact_inventory?.has_tradeoffs && (
-              <div className="text-[11px] text-amber-300 flex items-center gap-1.5">
+              <div className="text-[11px] text-amber-700 flex items-center gap-1.5">
                 <span>⚠ Protected Trade-off / Limitation:</span>
                 <span className="italic">
                   {result.fact_inventory.explicit_tradeoffs.join('; ')}
@@ -229,8 +218,8 @@ export default function Forge(): ReactElement {
             )}
           </div>
           <div className="text-right shrink-0">
-            <div className="text-xl font-bold text-white">3 Architectures</div>
-            <div className="text-[10px] uppercase text-stone-400 tracking-wider">
+            <div className="text-xl font-bold text-primary-700">3 versions</div>
+            <div className="text-[10px] uppercase text-stone-500 tracking-wider">
               Venue: {result.target_journal}
             </div>
           </div>
@@ -366,7 +355,7 @@ export default function Forge(): ReactElement {
                     type="button"
                     disabled={v.blocked}
                     onClick={() => handleCopy(v.abstract_text, idx)}
-                    className="disabled:opacity-40 w-full py-2 px-3 rounded bg-stone-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-stone-800 transition"
+                    className="disabled:opacity-40 w-full py-2 px-3 rounded bg-primary-600 text-white text-xs font-semibold uppercase tracking-wider hover:bg-primary-700 transition"
                   >
                     {copiedIndex === idx ? '✓ Copied to Clipboard' : 'Copy This Abstract'}
                   </button>
@@ -377,14 +366,14 @@ export default function Forge(): ReactElement {
                       onClick={() => handleSendToCalibrator(v.abstract_text)}
                       className="flex-1 py-1.5 px-2 rounded border border-stone-300 bg-white text-[11px] font-medium text-stone-700 hover:bg-stone-50 transition text-center"
                     >
-                      ✨ Calibrate
+                      Calibrate
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSendToHeatmap(v.abstract_text)}
                       className="flex-1 py-1.5 px-2 rounded border border-stone-300 bg-white text-[11px] font-medium text-stone-700 hover:bg-stone-50 transition text-center"
                     >
-                      📊 Heatmap
+                      Heatmap
                     </button>
                   </div>
                 </div>
