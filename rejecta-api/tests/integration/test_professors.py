@@ -547,3 +547,16 @@ def test_link_scholar_errors(client, sources, scholar_fake):
     assert post(SCHOLAR_ID, _user(client)).status_code == 404  # someone else's profile
     scholar_fake.on = False
     assert post(SCHOLAR_ID).json()["code"] == "scholar_unavailable"
+
+
+def test_missing_tables_give_a_clear_message(client, monkeypatch):
+    import asyncpg
+
+    async def missing(user_id):
+        raise asyncpg.UndefinedTableError('relation "professor_profiles" does not exist')
+
+    auth = _user(client)
+    monkeypatch.setattr(service, "list_profiles", missing)
+    response = client.get("/professors", headers=auth)
+    assert response.status_code == 503 and response.json()["code"] == "professors_unavailable"
+    assert "not set up" in response.json()["detail"]

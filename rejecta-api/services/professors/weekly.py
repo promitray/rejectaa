@@ -13,6 +13,8 @@ from __future__ import annotations
 import asyncio
 import logging
 
+import asyncpg
+
 from config import settings
 from db.pool import get_pool
 from services.professors import service, store
@@ -67,6 +69,8 @@ async def loop_forever() -> None:
                 await run_once()
         except asyncio.CancelledError:
             raise
+        except asyncpg.UndefinedTableError:
+            logger.warning("professor refresh skipped: tables are missing, run 'alembic upgrade head' on this database")
         except Exception:  # noqa: BLE001 - the next run tries again
             logger.warning("professor refresh run failed", exc_info=True)
         await asyncio.sleep(RUN_INTERVAL_SECONDS)

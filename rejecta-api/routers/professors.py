@@ -1,7 +1,10 @@
 """Professor profiles: a saved publication record per researcher, visible only to the account that added it."""
 
+import logging
 import uuid
+from collections.abc import AsyncIterator
 
+import asyncpg
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
@@ -13,6 +16,8 @@ from services.professors import service
 from services.professors.email_domain import EmailLookup, institution_for_email
 from services.professors.openalex_search import OpenAlexCandidate
 from services.professors.service import ProfessorDetail, ProfessorError, ProfessorSummary
+
+logger = logging.getLogger("rejecta.professors")
 
 router = APIRouter(prefix="/professors", tags=["professors"])
 
@@ -30,11 +35,18 @@ class CreateProfessorRequest(BaseModel):
     accept_name_mismatch: bool = False
 
 
-def _database() -> None:
+async def _database() -> AsyncIterator[None]:
     try:
         get_pool()
     except DatabaseUnavailableError as exc:
         raise ApiError(503, "professors_unavailable", "Professor profiles need the database, which is not configured.") from exc
+    try:
+        yield
+    except asyncpg.UndefinedTableError as exc:  # the code is deployed, migration 0011 is not
+        logger.error("professor tables are missing: run 'alembic upgrade head' on this database")
+        raise ApiError(
+            503, "professors_unavailable", "Professor profiles are not set up on this server yet. Please try again later."
+        ) from exc
 
 
 def _api_error(exc: ProfessorError) -> ApiError:
