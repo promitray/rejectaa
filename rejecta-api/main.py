@@ -26,6 +26,8 @@ from routers import admin_insights, admin_partners, admin_plans, admin_users, oa
 from routers import auth as auth_routes
 from routers import auth_mfa as auth_mfa_routes
 from routers import authors as authors_routes
+from routers import professors as professors_routes
+from services.professors import weekly as professors_weekly
 from routers import documents as documents_routes
 from services.documents import service as document_service
 from services.documents.store import Owner, PostgresDocumentStore
@@ -88,11 +90,16 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if refunded:
             logger.info("Refunded %s usage reservations left open by a previous run", refunded)
     purger = asyncio.create_task(_purge_expired_documents()) if settings.DATABASE_URL.strip() else None
+    # Professor profiles: the weekly update (one instance at a time, see services.professors.weekly).
+    professor_refresher = (
+        asyncio.create_task(professors_weekly.loop_forever()) if settings.DATABASE_URL.strip() else None
+    )
     try:
         yield
     finally:
-        if purger is not None:
-            purger.cancel()
+        for task in (purger, professor_refresher):
+            if task is not None:
+                task.cancel()
         await close_pool()
 
 
@@ -140,6 +147,7 @@ app.include_router(documents_routes.router)
 app.include_router(auth_mfa_routes.router)
 app.include_router(me_routes.router)
 app.include_router(authors_routes.router)
+app.include_router(professors_routes.router)
 app.include_router(wellknown_routes.router)
 app.include_router(admin_users.router)
 app.include_router(admin_plans.router)

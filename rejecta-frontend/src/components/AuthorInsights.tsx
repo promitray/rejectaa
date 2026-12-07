@@ -25,6 +25,7 @@ interface Loaded {
 const COMBINED = 'combined'
 const SLICE_COLORS = ['#551eaa', '#ff785a', '#321e46', '#c0871b', '#c3a5ff', '#a49cb8']
 const nf = new Intl.NumberFormat('en')
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 
 export default function AuthorInsights({ authors, states }: Props): ReactElement {
   const loaded = useMemo<Loaded[]>(() => {
@@ -110,6 +111,22 @@ export default function AuthorInsights({ authors, states }: Props): ReactElement
         </>
       )}
     </section>
+  )
+}
+
+/** One researcher's OpenAlex figures and charts, without the author tabs (the Professor Profile dashboard). */
+export function ProfileRecord({ profile }: { profile: AuthorProfile }): ReactElement {
+  const profiles = useMemo(() => [profile], [profile])
+  const agg = useMemo(() => aggregate(profiles), [profiles])
+  if (!profile.has_publications) {
+    return <p className="text-sm text-gray-600">OpenAlex has no publications for this researcher yet.</p>
+  }
+  return (
+    <>
+      <Tiles isCombined={false} profiles={profiles} agg={agg} />
+      <Charts agg={agg} />
+      <Footnote profiles={profiles} />
+    </>
   )
 }
 
@@ -273,7 +290,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
             <ResponsiveContainer width="100%" height={150}>
               <BarChart data={agg.perYear} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
-                <YAxis allowDecimals={false} width={40} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} width={40} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => compact.format(v)} />
                 <Tooltip cursor={{ fill: '#f3f4f6' }} contentStyle={tooltipStyle} formatter={(v: number) => [nf.format(v), 'Citations']} />
                 <Bar dataKey="citations" fill="#ff785a" radius={[3, 3, 0, 0]} />
               </BarChart>

@@ -14,6 +14,7 @@ import Heatmap from './pages/Heatmap'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Processing from './pages/Processing'
+import Profile from './pages/Profile'
 import Rebuttal from './pages/Rebuttal'
 import ResetPassword from './pages/ResetPassword'
 import Results from './pages/Results'
@@ -53,6 +54,8 @@ export default function App(): ReactElement {
             <Route path="/forge" element={<RequireAuth><ToolFrame feature="abstract_forge"><Forge /></ToolFrame></RequireAuth>} />
             <Route path="/rebuttal" element={<RequireAuth><ToolFrame feature="rebuttal_writer"><Rebuttal /></ToolFrame></RequireAuth>} />
             <Route path="/authors" element={<RequireAuth><Authors /></RequireAuth>} />
+            <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+            <Route path="/profile/:id" element={<RequireAuth><Profile /></RequireAuth>} />
             <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
 
             <Route path="/admin" element={<RequireAdmin><Suspense fallback={<PageLoader label="Opening the admin console" />}><AdminLayout /></Suspense></RequireAdmin>}>

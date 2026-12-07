@@ -39,6 +39,13 @@ const TOOLS = [
     tone: 'bg-lav-bg text-plum',
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14.5a7 7 0 0 1 4 6.5',
   },
+  {
+    to: '/profile',
+    name: 'Professor Profile',
+    line: 'Your research record, updated weekly.',
+    tone: 'bg-orange-50 text-coral-dark',
+    icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2M16 9l3-3 3 3',
+  },
 ]
 
 export default function ToolCards(): ReactElement {
