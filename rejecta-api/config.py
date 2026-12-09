@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     OPENALEX_API_KEY: str = ""
     # SerpApi key for Google Scholar figures in Author Analysis (paid third party). Empty: the feature is off.
     SERPAPI_API_KEY: str = ""
+    # Professor profiles: refreshed in the background every PROFESSOR_REFRESH_DAYS (needs the database).
+    PROFESSOR_REFRESH_ENABLED: bool = True
+    PROFESSOR_REFRESH_DAYS: int = 7
+    PROFESSOR_MAX_PER_ACCOUNT: int = 20
     # A dated snapshot, so the model (and its scores) cannot change underneath us. "gpt-4o" moves.
     OPENAI_MODEL: str = "gpt-4o-2024-08-06"
     HF_MODEL_NAME: str = "mistralai/Mistral-7B-Instruct-v0.3"

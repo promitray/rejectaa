@@ -313,7 +313,28 @@ async def fetch_profile(client: httpx.AsyncClient, orcid: str) -> tuple[AuthorPr
             return None, TTL_SHORT
         # A real ORCID that OpenAlex has no record for (new, or no works indexed yet).
         return AuthorProfile(orcid=orcid, name=orcid_display, has_publications=False), TTL_SHORT
+    return await build_profile(client, author, orcid, orcid_display)
 
+
+AUTHOR_FIELDS = "id,display_name,works_count,cited_by_count,summary_stats,last_known_institutions,topics,orcid"
+
+
+async def fetch_profile_by_openalex_id(client: httpx.AsyncClient, author_id: str) -> AuthorProfile | None:
+    """The same profile, for an OpenAlex author id (``A123``) instead of an ORCID. None if OpenAlex has no such author."""
+    status, author = await _get_json(
+        client, f"{OPENALEX_BASE_URL}/authors/{author_id}", params=_openalex_params({"select": AUTHOR_FIELDS})
+    )
+    if status == 404 or not isinstance(author, dict):
+        return None
+    orcid = normalise_orcid(str(author.get("orcid") or "")) or ""
+    profile, _ = await build_profile(client, author, orcid, None)
+    return profile
+
+
+async def build_profile(
+    client: httpx.AsyncClient, author: dict[str, Any], orcid: str, orcid_display: str | None
+) -> tuple[AuthorProfile, float]:
+    """A profile from an OpenAlex author record: its works, top venues and topics."""
     stats = author.get("summary_stats") if isinstance(author.get("summary_stats"), dict) else {}
     institutions = author.get("last_known_institutions") or []
     institution = (
@@ -451,10 +472,14 @@ def _from_cache(orcid: str, row: cache_repo.CachedAuthor, source: Literal["cache
     return _response(orcid, profile, source, row.fetched_at)
 
 
-async def get_author_profile(orcid: str) -> AuthorProfileResponse:
-    """The profile for a normalised, valid ORCID: from the shared cache when fresh, else live."""
+async def get_author_profile(orcid: str, *, force_live: bool = False) -> AuthorProfileResponse:
+    """The profile for a normalised, valid ORCID: from the shared cache when fresh, else live.
+
+    ``force_live`` skips the cache (a professor's "Refresh now" or the weekly update) and raises
+    instead of serving an old row when the sources are down. The fresh answer is still stored.
+    """
     now = datetime.now(timezone.utc)
-    cached = await _cache_read(orcid)
+    cached = None if force_live else await _cache_read(orcid)
     if cached is not None and cached.is_fresh(now):
         logger.info("author lookup orcid=%s source=cache", orcid)
         return _from_cache(orcid, cached, "cache")

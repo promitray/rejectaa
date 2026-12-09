@@ -63,10 +63,18 @@ class YearCitations(BaseModel):
     citations: int
 
 
+class CoAuthor(BaseModel):
+    name: str
+    affiliation: str | None = None
+    scholar_id: str | None = None
+
+
 class ScholarProfile(BaseModel):
     scholar_id: str
     name: str
     affiliation: str | None = None
+    interests: list[str] = []
+    co_authors: list[CoAuthor] = []
     # None means the answer did not carry the figure. It is not the same as zero.
     citations: int | None = None
     h_index: int | None = None
@@ -147,11 +155,23 @@ def parse_profile(scholar_id: str, data: dict[str, Any]) -> ScholarProfile | Non
             )
         )
     pagination = data.get("serpapi_pagination")
+    interests = [t for t in (_text(i.get("title")) for i in _dicts(author.get("interests"))) if t][:12]
+    co_authors = []
+    for item in _dicts(data.get("co_authors"))[:20]:
+        name = _text(item.get("name"))
+        if name:
+            other = _text(item.get("author_id"))
+            co_authors.append(CoAuthor(
+                name=name, affiliation=_text(item.get("affiliations")),
+                scholar_id=other if other and SCHOLAR_ID_RE.match(other) else None,
+            ))
 
     return ScholarProfile(
         scholar_id=scholar_id,
         name=_text(author.get("name")) or "",
         affiliation=_text(author.get("affiliations")),
+        interests=interests,
+        co_authors=co_authors,
         citations=_table_value(cited_by, "citations"),
         h_index=_table_value(cited_by, "h_index"),
         i10_index=_table_value(cited_by, "i10_index"),
@@ -192,11 +212,12 @@ async def fetch_profile(client: httpx.AsyncClient, scholar_id: str) -> ScholarPr
     return profile
 
 
-async def get_scholar_profile(scholar_id: str) -> ScholarResponse:
+async def get_scholar_profile(scholar_id: str, *, force_live: bool = False) -> ScholarResponse:
+    """``force_live`` skips the in-memory cache (a professor profile's refresh); the answer is still cached."""
     if not configured():
         return ScholarResponse(scholar_id=scholar_id, available=False, found=False)
 
-    cached = _cache.get(scholar_id)
+    cached = None if force_live else _cache.get(scholar_id)
     if cached and cached[0] > time.monotonic():
         profile = cached[1]
     else:
