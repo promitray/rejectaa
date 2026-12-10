@@ -11,16 +11,19 @@ export default function ScholarRecord({
   state,
   typedName,
   onRetry,
+  plain = false,
 }: {
   id: string
   state: ScholarState
   typedName: string
   onRetry: () => void
+  /** Without naming Google Scholar or linking to it (the Professor Profile dashboard). */
+  plain?: boolean
 }): ReactElement {
   const profile = state.status === 'ok' ? state.data.profile : null
   return (
     <section aria-label={`Google Scholar record${typedName ? ` for ${typedName}` : ''}`} className="card p-5">
-      <p className="font-mono text-[11px] uppercase tracking-wider text-gray-500">Google Scholar</p>
+      <p className="font-mono text-[11px] uppercase tracking-wider text-gray-500">{plain ? 'Citation profile' : 'Google Scholar'}</p>
 
       {state.status === 'loading' ? <p className="mt-2 text-sm text-gray-500">Loading…</p> : null}
       {state.status === 'error' ? (
@@ -34,13 +37,13 @@ export default function ScholarRecord({
       {state.status === 'ok' && !profile ? (
         <p className="mt-2 text-sm text-gray-600">
           {state.data.available
-            ? 'No Google Scholar profile was found for this ID.'
-            : 'Google Scholar data is not available right now.'}
+            ? plain ? 'No citation profile was found for this ID.' : 'No Google Scholar profile was found for this ID.'
+            : plain ? 'Citation figures are not available right now.' : 'Google Scholar data is not available right now.'}
         </p>
       ) : null}
-      {profile ? <Figures profile={profile} /> : null}
+      {profile ? <Figures profile={profile} plain={plain} /> : null}
 
-      {state.status !== 'loading' ? (
+      {state.status !== 'loading' && !plain ? (
         <a
           href={scholarUrl(id)}
           target="_blank"
@@ -54,7 +57,7 @@ export default function ScholarRecord({
   )
 }
 
-function Figures({ profile }: { profile: ScholarProfile }): ReactElement {
+function Figures({ profile, plain }: { profile: ScholarProfile; plain: boolean }): ReactElement {
   const tiles = [
     { label: 'Citations', value: profile.citations },
     { label: 'h-index', value: profile.h_index },
@@ -115,7 +118,7 @@ function Figures({ profile }: { profile: ScholarProfile }): ReactElement {
             {profile.articles.slice(0, 5).map((article, index) => (
               <li key={`${index}-${article.title}`} className="flex items-start justify-between gap-3 py-2">
                 <span className="min-w-0 text-sm text-gray-800">
-                  {article.link ? (
+                  {article.link && !plain ? (
                     <a href={article.link} target="_blank" rel="noreferrer noopener" className="hover:underline">
                       {article.title}
                     </a>

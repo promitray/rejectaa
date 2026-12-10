@@ -29,12 +29,14 @@ export default function CandidateList({
         <li key={candidate.openalex_id} className="card flex flex-wrap items-start gap-3 p-4">
           <div className="min-w-0 flex-1">
             <p className="font-serif text-base font-semibold text-gray-900">{candidate.name}</p>
-            <p className="mt-0.5 text-xs text-gray-600">
-              {candidate.institution ?? 'Institution unknown'}
-              {candidate.institutions.length > 1 ? (
-                <span className="text-gray-500"> · also {candidate.institutions.slice(1, 3).join(', ')}</span>
-              ) : null}
-            </p>
+            {candidate.institution ? (
+              <p className="mt-0.5 text-xs text-gray-600">
+                {candidate.institution}
+                {candidate.institutions.length > 1 ? (
+                  <span className="text-gray-500"> · also {candidate.institutions.slice(1, 3).join(', ')}</span>
+                ) : null}
+              </p>
+            ) : null}
             <p className="mt-1.5 text-xs tabular-nums text-gray-600">
               {nf.format(candidate.works_count)} papers · {nf.format(candidate.cited_by_count)} citations
               {candidate.orcid ? <span className="font-mono text-gray-500"> · ORCID {candidate.orcid}</span> : null}

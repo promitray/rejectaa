@@ -52,6 +52,40 @@ class FakeSources:
         )
 
 
+class FakeResearch:
+    """Stands in for services.professors.research.build (ORCID record and OpenAlex works)."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.down = False
+        self.topic = "Catalysis"
+        self.notices: list[str] = []
+
+    async def __call__(self, client, **kwargs):
+        from datetime import datetime, timezone
+
+        from services.professors import research
+
+        self.calls.append(kwargs)
+        found = research.ResearchInsights(retrieved_at=datetime.now(timezone.utc))
+        if self.down:
+            found.warnings.append("ORCID could not be reached; this part shows the last data we had.")
+            return found
+        found.notices = list(self.notices)
+        found.interests.topics = [research.TopicShare(name=self.topic, works=3, share=1.0)]
+        found.about.biography = "Works on catalysis."
+        return found
+
+
+@pytest.fixture(autouse=True)
+def research_fake(monkeypatch: pytest.MonkeyPatch) -> FakeResearch:
+    from services.professors import research
+
+    fake = FakeResearch()
+    monkeypatch.setattr(research, "build", fake)
+    return fake
+
+
 @pytest.fixture
 def sources(monkeypatch: pytest.MonkeyPatch) -> FakeSources:
     fake = FakeSources()
@@ -560,3 +594,64 @@ def test_missing_tables_give_a_clear_message(client, monkeypatch):
     response = client.get("/professors", headers=auth)
     assert response.status_code == 503 and response.json()["code"] == "professors_unavailable"
     assert "not set up" in response.json()["detail"]
+
+
+
+# --- research sections (phase 1) -----------------------------------------------------------------------------
+
+
+def test_research_sections_are_built_and_stored(client, sources, research_fake, db):
+    auth = _user(client)
+    body = _create(client, auth).json()
+    assert body["research"]["interests"]["topics"][0]["name"] == "Catalysis"
+    assert body["research"]["about"]["biography"] == "Works on catalysis."
+    assert body["research"]["grants"]["items"] == []  # the grants section is part of the profile
+    assert body["research"]["updates"]["items"] == []  # and so is the updates feed
+    assert body["research"]["outputs"]["datasets"] == []  # and research output
+    assert body["research_refreshed_at"] is not None
+    call = research_fake.calls[-1]
+    assert call["orcid"] == ORCID and call["openalex_id"] == "A100" and call["openalex_works_count"] == 2
+    stored = db(lambda conn: conn.fetchval(
+        "SELECT research_data->'interests'->'topics'->0->>'name' FROM professor_profiles WHERE id = $1::uuid", body["id"]
+    ))
+    assert stored == "Catalysis"
+    assert client.get(f"/professors/{body['id']}", headers=auth).json()["research"]["interests"]["topics"][0]["name"] == "Catalysis"
+
+
+def test_refresh_rebuilds_the_research_sections(client, sources, research_fake):
+    auth = _user(client)
+    profile_id = _create(client, auth).json()["id"]
+    research_fake.topic = "Hydrogen storage"
+    body = client.post(f"/professors/{profile_id}/refresh", headers=auth).json()
+    assert body["research"]["interests"]["topics"][0]["name"] == "Hydrogen storage"
+
+
+def test_a_source_down_keeps_the_earlier_sections(client, sources, research_fake):
+    auth = _user(client)
+    profile_id = _create(client, auth).json()["id"]
+    research_fake.down, research_fake.topic = True, "Something else"
+    body = client.post(f"/professors/{profile_id}/refresh", headers=auth).json()
+    assert body["research"]["interests"]["topics"][0]["name"] == "Catalysis"  # not replaced by an emptier version
+    assert any("ORCID" in w for w in body["warnings"])
+
+
+def test_research_failure_does_not_block_the_profile(client, sources, monkeypatch):
+    from services.professors import research
+
+    async def broken(client_, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(research, "build", broken)
+    response = _create(client, _user(client))
+    assert response.status_code == 201
+    assert response.json()["research"] is None
+    assert "could not be updated" in response.json()["warnings"][0]
+
+
+def test_a_minor_part_failing_still_stores_the_new_sections(client, sources, research_fake):
+    auth = _user(client)
+    profile_id = _create(client, auth).json()["id"]
+    research_fake.topic, research_fake.notices = "Hydrogen storage", ["Clinical trials could not be reached this time."]
+    body = client.post(f"/professors/{profile_id}/refresh", headers=auth).json()
+    assert body["research"]["interests"]["topics"][0]["name"] == "Hydrogen storage"  # stored despite the notice
+    assert "Clinical trials could not be reached this time." in body["warnings"]
