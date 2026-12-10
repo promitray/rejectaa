@@ -234,18 +234,24 @@ async def _openalex_works(
     cursor: str | None = "*"
     pages = 0
     while cursor and pages < MAX_WORK_PAGES and (pages == 0 or len(works) < expected):
-        _, data = await _get_json(
-            client,
-            f"{OPENALEX_BASE_URL}/works",
-            params=_openalex_params(
-                {
-                    "filter": f"author.id:{author_id}",
-                    "per-page": WORKS_PER_PAGE,
-                    "cursor": cursor,
-                    "select": "id,type,publication_year,cited_by_count,primary_location",
-                }
-            ),
-        )
+        try:
+            _, data = await _get_json(
+                client,
+                f"{OPENALEX_BASE_URL}/works",
+                params=_openalex_params(
+                    {
+                        "filter": f"author.id:{author_id}",
+                        "per-page": WORKS_PER_PAGE,
+                        "cursor": cursor,
+                        "select": "id,type,publication_year,cited_by_count,primary_location",
+                    }
+                ),
+            )
+        except AuthorLookupError:
+            # A later page can be refused while the first page is fine. Keep what we have.
+            if pages == 0:
+                raise
+            return works, venue_meta, True
         if not isinstance(data, dict):
             break
         for item in data.get("results") or []:
