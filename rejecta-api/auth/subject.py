@@ -3,7 +3,8 @@
 Tools accept either kind of Bearer token. The token's ``typ`` header picks
 the verifier; each verifier checks everything again, so a forged header only
 leads to rejection. Partner tokens are accepted ONLY here (tool endpoints),
-never on /me, /auth/* or /admin/*.
+never on /me, /auth/* or /admin/*. Author and professor routes accept them
+too, through auth.account, and only with an X-External-User id.
 """
 
 from fastapi import Depends, Request

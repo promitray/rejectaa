@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from auth import limits
-from auth.dependencies import CurrentUser, get_current_user
+from auth.account import get_account
+from auth.dependencies import CurrentUser
 from auth.errors import ApiError, too_many_requests
 from db.pool import DatabaseUnavailableError, get_pool
 from services.professors import service
@@ -61,7 +62,7 @@ def _rate_limit(current: CurrentUser) -> None:
 
 @router.post("", response_model=ProfessorDetail, status_code=201, dependencies=[Depends(_database)])
 async def create_professor(
-    body: CreateProfessorRequest, current: CurrentUser = Depends(get_current_user)
+    body: CreateProfessorRequest, current: CurrentUser = Depends(get_account)
 ) -> ProfessorDetail:
     """Identify the researcher by ORCID and save their record. A name mismatch answers 409 until confirmed."""
     _rate_limit(current)
@@ -90,7 +91,7 @@ async def professor_candidates(
     name: str = Query(..., min_length=2, max_length=200),
     university: str = Query("", max_length=300),
     email: str = Query("", max_length=254),
-    current: CurrentUser = Depends(get_current_user),
+    current: CurrentUser = Depends(get_account),
 ) -> list[OpenAlexCandidate]:
     """Researchers in OpenAlex for a name and university, for the user to choose from when no id is known."""
     _rate_limit(current)
@@ -106,7 +107,7 @@ async def professor_candidates(
 async def email_institution(
     response: Response,
     email: str = Query("", max_length=254, description="Empty: the signed-in account's email"),
-    current: CurrentUser = Depends(get_current_user),
+    current: CurrentUser = Depends(get_account),
 ) -> EmailLookup:
     """The university behind an academic email address (from its domain, through ROR), to fill in the setup form."""
     _rate_limit(current)
@@ -115,14 +116,14 @@ async def email_institution(
 
 
 @router.get("", response_model=list[ProfessorSummary], dependencies=[Depends(_database)])
-async def list_professors(response: Response, current: CurrentUser = Depends(get_current_user)) -> list[ProfessorSummary]:
+async def list_professors(response: Response, current: CurrentUser = Depends(get_account)) -> list[ProfessorSummary]:
     response.headers["Cache-Control"] = "no-store"
     return await service.list_profiles(current.id)
 
 
 @router.get("/{profile_id}", response_model=ProfessorDetail, dependencies=[Depends(_database)])
 async def get_professor(
-    profile_id: uuid.UUID, response: Response, current: CurrentUser = Depends(get_current_user)
+    profile_id: uuid.UUID, response: Response, current: CurrentUser = Depends(get_account)
 ) -> ProfessorDetail:
     response.headers["Cache-Control"] = "no-store"
     try:
@@ -132,7 +133,7 @@ async def get_professor(
 
 
 @router.post("/{profile_id}/refresh", response_model=ProfessorDetail, dependencies=[Depends(_database)])
-async def refresh_professor(profile_id: uuid.UUID, current: CurrentUser = Depends(get_current_user)) -> ProfessorDetail:
+async def refresh_professor(profile_id: uuid.UUID, current: CurrentUser = Depends(get_account)) -> ProfessorDetail:
     """Fetch the records again now. Once a day per profile."""
     _rate_limit(current)
     try:
@@ -143,7 +144,7 @@ async def refresh_professor(profile_id: uuid.UUID, current: CurrentUser = Depend
 
 @router.post("/{profile_id}/link-openalex", response_model=ProfessorDetail, dependencies=[Depends(_database)])
 async def link_openalex(
-    profile_id: uuid.UUID, body: LinkOpenAlexRequest, current: CurrentUser = Depends(get_current_user)
+    profile_id: uuid.UUID, body: LinkOpenAlexRequest, current: CurrentUser = Depends(get_account)
 ) -> ProfessorDetail:
     """Attach the OpenAlex record the user chose to a profile that has none (Google Scholar only)."""
     _rate_limit(current)
@@ -160,7 +161,7 @@ class LinkScholarRequest(BaseModel):
 
 @router.post("/{profile_id}/link-scholar", response_model=ProfessorDetail, dependencies=[Depends(_database)])
 async def link_scholar(
-    profile_id: uuid.UUID, body: LinkScholarRequest, current: CurrentUser = Depends(get_current_user)
+    profile_id: uuid.UUID, body: LinkScholarRequest, current: CurrentUser = Depends(get_account)
 ) -> ProfessorDetail:
     """Add a Google Scholar ID to a profile that has none. Uses one SerpApi search."""
     _rate_limit(current)
@@ -173,7 +174,7 @@ async def link_scholar(
 
 
 @router.delete("/{profile_id}", status_code=204, dependencies=[Depends(_database)])
-async def delete_professor(profile_id: uuid.UUID, current: CurrentUser = Depends(get_current_user)) -> Response:
+async def delete_professor(profile_id: uuid.UUID, current: CurrentUser = Depends(get_account)) -> Response:
     try:
         await service.delete_profile(current.id, profile_id)
     except ProfessorError as exc:

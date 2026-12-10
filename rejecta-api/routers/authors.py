@@ -5,7 +5,8 @@ import logging
 from fastapi import APIRouter, Depends, Query, Response
 
 from auth import limits
-from auth.dependencies import CurrentUser, get_current_user
+from auth.account import get_account
+from auth.dependencies import CurrentUser
 from auth.errors import ApiError, too_many_requests
 from services.authors import AuthorLookupError, AuthorProfileResponse, get_author_profile, normalise_orcid
 from services.scholar import SCHOLAR_ID_RE, ScholarError, ScholarResponse, get_scholar_profile
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/authors", tags=["authors"])
 async def author_profile(
     response: Response,
     orcid: str = Query(..., min_length=1, max_length=80, description="ORCID iD, bare or as a URL"),
-    current: CurrentUser = Depends(get_current_user),
+    current: CurrentUser = Depends(get_account),
 ) -> AuthorProfileResponse:
     """Publication record for one ORCID. Signed-in users only; not metered against a plan.
 
@@ -52,7 +53,7 @@ async def author_profile(
 async def scholar_profile(
     response: Response,
     scholar_id: str = Query(..., min_length=1, max_length=40, description="Google Scholar user id"),
-    current: CurrentUser = Depends(get_current_user),
+    current: CurrentUser = Depends(get_account),
 ) -> ScholarResponse:
     """Google Scholar figures for one author, through SerpApi. Signed-in users only; not metered against a plan."""
     wait = limits.authors_per_user.hit(str(current.id))
