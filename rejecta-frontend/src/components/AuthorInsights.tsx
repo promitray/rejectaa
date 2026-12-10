@@ -115,17 +115,17 @@ export default function AuthorInsights({ authors, states }: Props): ReactElement
 }
 
 /** One researcher's OpenAlex figures and charts, without the author tabs (the Professor Profile dashboard). */
-export function ProfileRecord({ profile }: { profile: AuthorProfile }): ReactElement {
+export function ProfileRecord({ profile, plain = false }: { profile: AuthorProfile; plain?: boolean }): ReactElement {
   const profiles = useMemo(() => [profile], [profile])
   const agg = useMemo(() => aggregate(profiles), [profiles])
   if (!profile.has_publications) {
-    return <p className="text-sm text-gray-600">OpenAlex has no publications for this researcher yet.</p>
+    return <p className="text-sm text-gray-600">No publications were found for this researcher yet.</p>
   }
   return (
     <>
       <Tiles isCombined={false} profiles={profiles} agg={agg} />
       <Charts agg={agg} />
-      <Footnote profiles={profiles} />
+      <Footnote profiles={profiles} plain={plain} />
     </>
   )
 }
@@ -381,7 +381,7 @@ function Charts({ agg }: { agg: Aggregate }): ReactElement {
   )
 }
 
-function Footnote({ profiles }: { profiles: AuthorProfile[] }): ReactElement {
+function Footnote({ profiles, plain = false }: { profiles: AuthorProfile[]; plain?: boolean }): ReactElement {
   const truncated = profiles.some((p) => p.works_truncated)
   const topics = profiles.length === 1 ? profiles[0].topics.slice(0, 5) : []
   return (
@@ -396,7 +396,7 @@ function Footnote({ profiles }: { profiles: AuthorProfile[] }): ReactElement {
         </div>
       ) : null}
       <p className="text-[11px] leading-4 text-gray-500">
-        From public records. Numbers may differ from Google Scholar.
+        From public records.{plain ? '' : ' Numbers may differ from Google Scholar.'}
         {truncated ? ' Charts show the first 1,000 papers.' : ''}
       </p>
     </div>

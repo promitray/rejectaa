@@ -1,5 +1,6 @@
 /** Mirrors rejecta-api/services/professors (service.py and openalex_search.py). */
 import type { AuthorProfile, ScholarProfile } from '../authors/types'
+import type { ResearchInsights } from './research'
 
 export type NameCheck = 'match' | 'mismatch' | 'unknown'
 export type IdentifiedBy = 'orcid' | 'scholar' | 'both' | 'chosen'
@@ -43,6 +44,9 @@ export interface ProfessorDetail extends ProfessorSummary {
   changes: ProfessorChanges | null
   /** For this response only: a source that could not be used. */
   warnings: string[]
+  /** About, interests, collaborations, impact, achievements and coverage. Null until first built. */
+  research: ResearchInsights | null
+  research_refreshed_at: string | null
 }
 
 export interface OpenAlexCandidate {

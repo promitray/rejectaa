@@ -35,6 +35,8 @@ class StoredProfile:
     refreshed_at: datetime
     manual_refresh_at: datetime | None
     created_at: datetime
+    research_data: dict[str, Any] | None = None
+    research_refreshed_at: datetime | None = None
 
 
 @dataclass
@@ -51,7 +53,8 @@ class Snapshot:
 
 
 _COLUMNS = """id, user_id, typed_name, university, orcid, scholar_id, openalex_id, identified_by, name_check,
-              openalex_data, scholar_data, refreshed_at, manual_refresh_at, created_at"""
+              openalex_data, scholar_data, refreshed_at, manual_refresh_at, created_at,
+              research_data, research_refreshed_at"""
 
 
 def _json(value: Any) -> dict[str, Any] | None:
@@ -80,6 +83,8 @@ def _row(row: asyncpg.Record) -> StoredProfile:
         refreshed_at=row["refreshed_at"],
         manual_refresh_at=row["manual_refresh_at"],
         created_at=row["created_at"],
+        research_data=_json(row["research_data"]),
+        research_refreshed_at=row["research_refreshed_at"],
     )
 
 
@@ -316,3 +321,17 @@ async def postpone(conn: asyncpg.Connection, profile_id: uuid.UUID, refresh_ever
         """,
         profile_id, refresh_every_seconds, retry_in_seconds,
     )
+
+
+async def save_research(conn: asyncpg.Connection, profile_id: uuid.UUID, research: dict[str, Any]) -> StoredProfile | None:
+    """Store the research sections (services.professors.research) built for a profile."""
+    row = await conn.fetchrow(
+        f"""
+        UPDATE professor_profiles
+           SET research_data = $2::jsonb, research_refreshed_at = now()
+         WHERE id = $1
+        RETURNING {_COLUMNS}
+        """,
+        profile_id, _dump(research),
+    )
+    return _row(row) if row else None

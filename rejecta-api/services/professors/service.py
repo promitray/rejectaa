@@ -32,7 +32,8 @@ from config import settings
 from db.pool import get_pool
 from services import authors, scholar
 from services.authors import AuthorLookupError, AuthorProfile
-from services.professors import email_domain, openalex_search, store
+from services.professors import email_domain, openalex_search, research, store
+from services.professors.research import ResearchInsights
 from services.professors.names import NameCheck, compare_names
 from services.scholar import SCHOLAR_ID_RE, ScholarError, ScholarProfile
 
@@ -92,6 +93,9 @@ class ProfessorDetail(ProfessorSummary):
     scholar: ScholarProfile | None
     changes: ProfessorChanges | None = None
     warnings: list[str] = []  # for this response only: a source that could not be used
+    # About, interests, collaborations, impact, achievements and coverage, each with its sources (shown behind an "i").
+    research: ResearchInsights | None = None
+    research_refreshed_at: datetime | None = None
 
 
 # --- helpers -----------------------------------------------------------------------
@@ -157,6 +161,51 @@ def changes_between(newer: store.Snapshot, older: store.Snapshot) -> ProfessorCh
     )
 
 
+def _research(row: store.StoredProfile) -> ResearchInsights | None:
+    if not row.research_data:
+        return None
+    try:
+        return ResearchInsights.model_validate(row.research_data)
+    except ValueError:  # stored by an older version: rebuilt at the next refresh
+        logger.warning("professor id=%s research data could not be read", row.id)
+        return None
+
+
+async def update_research(row: store.StoredProfile, warnings: list[str]) -> store.StoredProfile:
+    """Build the research sections from ORCID and OpenAlex and store them. Best effort: never fails the caller.
+
+    When a source cannot be reached and earlier sections exist, the earlier sections are kept (with a warning)
+    instead of being replaced by emptier ones.
+    """
+    openalex = _openalex(row)
+    orcid = row.orcid or (openalex.orcid if openalex and openalex.orcid else None)
+    try:
+        async with _openalex_client() as client:
+            insights = await research.build(
+                client,
+                orcid=orcid,
+                openalex_id=row.openalex_id,
+                last_seen_institution=openalex.institution if openalex else None,
+                openalex_works_count=openalex.works_count if openalex else None,
+                scholar=_scholar(row),
+                scholar_id=row.scholar_id,
+                name=(openalex.name if openalex else None) or (_scholar(row).name if _scholar(row) else None) or row.typed_name,
+                university=row.university or None,
+            )
+    except Exception:  # noqa: BLE001 - the profile itself is saved; these sections come next time
+        logger.warning("professor id=%s research sections failed", row.id, exc_info=True)
+        warnings.append("Some profile sections could not be updated this time.")
+        return row
+    if insights.warnings and row.research_data:
+        warnings.extend(insights.warnings)
+        return row
+    warnings.extend(insights.notices)
+    research.carry_first_seen(insights, row.research_data)
+    async with get_pool().acquire() as conn:
+        updated = await store.save_research(conn, row.id, insights.model_dump(mode="json"))
+    return updated or row
+
+
 def detail(row: store.StoredProfile, snapshots: list[store.Snapshot], warnings: list[str] | None = None) -> ProfessorDetail:
     next_manual = None
     if row.manual_refresh_at is not None:
@@ -171,6 +220,8 @@ def detail(row: store.StoredProfile, snapshots: list[store.Snapshot], warnings: 
         scholar=_scholar(row),
         changes=changes_between(snapshots[0], snapshots[1]) if len(snapshots) >= 2 else None,
         warnings=warnings or [],
+        research=_research(row),
+        research_refreshed_at=row.research_refreshed_at,
     )
 
 
@@ -430,6 +481,8 @@ async def _save_new(
             "professor profile created id=%s by=%s name_check=%s openalex=%s",
             row.id, identified_by, name_check, row.openalex_id is not None,
         )
+    row = await update_research(row, warnings)
+    async with get_pool().acquire() as conn:
         return detail(row, await store.snapshots(conn, row.id, limit=2), warnings)
 
 
@@ -458,9 +511,12 @@ async def link_openalex(user_id: uuid.UUID, profile_id: uuid.UUID, openalex_id: 
             )
         except store.AlreadyFollowing as exc:
             raise ProfessorError(409, "already_added", "Another of your profiles already uses this OpenAlex record.") from exc
-        if updated is None:
-            raise _not_found()
-        return detail(updated, await store.snapshots(conn, updated.id, limit=2))
+    if updated is None:
+        raise _not_found()
+    warnings: list[str] = []
+    updated = await update_research(updated, warnings)
+    async with get_pool().acquire() as conn:
+        return detail(updated, await store.snapshots(conn, updated.id, limit=2), warnings)
 
 
 async def list_profiles(user_id: uuid.UUID) -> list[ProfessorSummary]:
@@ -527,6 +583,8 @@ async def refresh_row(row: store.StoredProfile) -> tuple[store.StoredProfile | N
             scholar_data=scholar_profile.model_dump(mode="json") if scholar_profile else None,
             snapshot=snapshot_of(openalex or _openalex(row), scholar_profile or _scholar(row)),
         )
+    if updated is not None:
+        updated = await update_research(updated, warnings)
     return updated, warnings
 
 
@@ -594,10 +652,13 @@ async def link_scholar(
             )
         except store.AlreadyFollowing as exc:
             raise ProfessorError(409, "already_added", "Another of your profiles already uses this Google Scholar ID.") from exc
-        if updated is None:  # linked or deleted meanwhile
-            raise ProfessorError(409, "already_linked", "This profile already has a Google Scholar ID.")
-        logger.info("professor profile id=%s scholar linked", row.id)
-        return detail(updated, await store.snapshots(conn, updated.id, limit=2))
+    if updated is None:  # linked or deleted meanwhile
+        raise ProfessorError(409, "already_linked", "This profile already has a Google Scholar ID.")
+    logger.info("professor profile id=%s scholar linked", row.id)
+    warnings: list[str] = []
+    updated = await update_research(updated, warnings)
+    async with get_pool().acquire() as conn:
+        return detail(updated, await store.snapshots(conn, updated.id, limit=2), warnings)
 
 
 def _not_found() -> ProfessorError:

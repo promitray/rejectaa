@@ -82,7 +82,6 @@ export default function Profile(): ReactElement {
       <ToolHeader
         name="Professor Profile"
         headline="Your research record, kept up to date."
-        summary="Papers, citations, h-index, journals and topics from OpenAlex and Google Scholar, refreshed every week."
       />
 
       {/* switching between profiles, when an account has more than one */}
