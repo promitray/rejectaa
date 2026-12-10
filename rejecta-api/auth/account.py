@@ -28,6 +28,7 @@ EXTERNAL_USER_HEADER = "x-external-user"
 # Stable namespace so a ChemLabFlow user id never matches a Rejecta account id.
 CLF_NAMESPACE = uuid.UUID("8f3c2a91-6d4e-4b70-9a15-2c7e5b0d4f63")
 CLF_PROJECT_REF = "ekjtomxiuegfncyeumrp"
+CLF_ISSUER = "https://ekjtomxiuegfncyeumrp.supabase.co/auth/v1"
 
 
 async def get_account(
@@ -76,7 +77,11 @@ def _is_chemflow_session(token: str) -> bool:
         claims = jwt.decode(token, options={"verify_signature": False})
     except jwt.PyJWTError:
         return False
-    return claims.get("iss") == "supabase" and claims.get("ref") == CLF_PROJECT_REF
+    issuer = claims.get("iss")
+    # Older project keys say iss=supabase. Signed-in sessions say the auth URL.
+    if issuer == CLF_ISSUER:
+        return True
+    return issuer == "supabase" and claims.get("ref") == CLF_PROJECT_REF
 
 
 async def _chemflow_account(token: str) -> CurrentUser:
