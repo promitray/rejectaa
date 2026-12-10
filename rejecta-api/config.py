@@ -24,6 +24,10 @@ PRODUCTION_APP_ORIGINS = (
     "https://rejecta.scivalon.com",
     "https://www.rejecta.scivalon.com",
     "https://rejectaa.netlify.app",
+    "https://chemlabflow.com",
+    "https://www.chemlabflow.com",
+    "https://levkinshub.com",
+    "https://www.levkinshub.com",
 )
 
 
@@ -46,6 +50,9 @@ class Settings(BaseSettings):
     HF_API_TOKEN: str = ""
     HF_USE_LOCAL: bool = False
     LLM_PROVIDER: str = LLM_PROVIDER_ANTHROPIC
+    # ChemLabFlow sessions are checked with Supabase. The anon key is public; it only lets us ask who a token belongs to.
+    CLF_SUPABASE_URL: str = "https://ekjtomxiuegfncyeumrp.supabase.co"
+    CLF_SUPABASE_ANON_KEY: str = ""
     FRONTEND_URL: str = "http://localhost:5173"
     APP_URL: str = "http://localhost:5173"
     MARKETING_URL: str = "https://rejecta.ai"
