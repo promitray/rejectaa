@@ -2,8 +2,8 @@
 
 Two ChemLabFlow paths are accepted, and neither can see another account's profiles:
 
-* A partner token plus ``X-External-User`` (the proxy). The owner id is derived
-  from the partner client and that user.
+* A partner token plus ``X-External-User`` (the proxy). The owner id uses the
+  same ChemLabFlow namespace as the browser session path.
 * The ChemLabFlow session itself, sent by the browser. Supabase confirms the
   session; the owner id is derived from that user.
 
@@ -52,7 +52,10 @@ async def _partner_account(request: Request, token: str) -> CurrentUser:
         external = uuid.UUID(raw)
     except ValueError:
         raise unauthorized("missing_user", "This partner call needs the ChemLabFlow user id.") from None
-    owner = uuid.uuid5(subject.id, str(external))
+    # Same namespace as the ChemLabFlow browser session path, so a profile
+    # created in ChemLabFlow is visible when the proxy / org-professor edge
+    # calls Rejecta with X-External-User.
+    owner = uuid.uuid5(CLF_NAMESPACE, str(external))
     return CurrentUser(
         id=owner,
         email="",
